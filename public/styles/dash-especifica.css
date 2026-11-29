@@ -145,6 +145,10 @@ main {
     margin-left: 10px;
 }
 
+.container-main .sessao-kpis .kpi .subtitulo-kpi {
+    font-size: 13px;
+}
+
 .container-main .sessao-kpis .kpi .excedeu {color: #F43F5E;}
 .container-main .sessao-kpis .kpi .atencao {color: #D97706;}
 .container-main .sessao-kpis .kpi .previsto {color: #10B981;}
@@ -155,6 +159,7 @@ main {
 
 .container-main .sessao-grafico .sessao-grafico {
     width: 80%;
+    height: 95%;
     margin: 0 auto;
 }
 

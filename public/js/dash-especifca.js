@@ -13,6 +13,10 @@ let tituloTabela = document.querySelector("#tituloTabela");
 let corpoTabela = document.querySelector("#corpoTabela");
 
 let intervaloTempo = [];
+let periodoSelecionado = 0;
+let amostrasEmCache = null;
+let hostnameEmCache = null;
+let cacheAmostrasEm = 0;
 let grafico;
 let sessaoAtual = 0;
 let statusRisco = 0;
@@ -59,7 +63,7 @@ function criarKPI(titulo, dado, observacao, classe = "") {
     <div class="kpi">
         <p class="texto-kpi ${classe}">${titulo}</p>
         <h3 class="dado-kpi ${classe}">${dado}</h3>
-        <p class="texto-kpi">${observacao}</p>
+        <p class="subtitulo-kpi ${classe}">${observacao}</p>
     </div>
     `;
 
@@ -75,6 +79,18 @@ function obterMedia(valores) {
     quantidade++;
   }
   return quantidade === 0 ? 0 : Number((soma / quantidade).toFixed(2));
+}
+
+// A rede fica em TB e não pode ser arredondada antes da conversão para MiB.
+function obterMediaRede(valores) {
+  let soma = 0;
+  let quantidade = 0;
+  for (const valor of valores) {
+    if (!Number.isFinite(valor)) continue;
+    soma += valor;
+    quantidade++;
+  }
+  return quantidade === 0 ? 0 : soma / quantidade;
 }
 
 function obterMomentoMaisUtilizado(dados, camposPercentuais = [
@@ -118,6 +134,10 @@ function obterMomentoMaiorRecebimento(dados) {
   return momento;
 }
 
+function formatarNumeroCurto(valor) {
+  return Number(valor).toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+}
+
 function obterClasseParametro(valor, minimo, maximo) {
   if (!Number.isFinite(valor)) return "";
 
@@ -136,6 +156,26 @@ function obterClasseParametro(valor, minimo, maximo) {
     if (valor <= min * 1.1) return "atencao";
   }
   return "previsto";
+}
+
+function obterObservacaoParametro(valor, minimo, maximo, sufixo = "") {
+  if (!Number.isFinite(valor)) return "—";
+
+  const temMin = minimo !== null && minimo !== undefined && Number.isFinite(Number(minimo));
+  const temMax = maximo !== null && maximo !== undefined && Number.isFinite(Number(maximo));
+  if (!temMin && !temMax) return "—";
+
+  if (temMax) {
+    const diferenca = Number(maximo) - valor;
+    if (Math.abs(diferenca) < 0.01) return "No máximo";
+    if (diferenca < 0) return `Acima do máximo em ${formatarNumeroCurto(-diferenca)}${sufixo}`;
+    return `Faltam ${formatarNumeroCurto(diferenca)}${sufixo} para o máximo`;
+  }
+
+  const diferenca = valor - Number(minimo);
+  if (Math.abs(diferenca) < 0.01) return "No mínimo";
+  if (diferenca < 0) return `Abaixo do mínimo em ${formatarNumeroCurto(-diferenca)}${sufixo}`;
+  return `${formatarNumeroCurto(diferenca)}${sufixo} acima do mínimo`;
 }
 
 function configurarEixoY(sufixo, minimo, maximo) {
@@ -168,12 +208,16 @@ function adicionarLinhasParametro(
   parametro,
   campoMin,
   campoMax,
-  quantidadePontos
+  quantidadePontos,
+  nomeParametro = ""
 ) {
   if (parametro && parametro[campoMin] != null) {
+    const rotulo = nomeParametro
+      ? `Parâmetro mínimo ${nomeParametro}: ${formatarNumeroCurto(parametro[campoMin])}`
+      : `Mín ${parametro[campoMin]}`;
     datasets.push(
       criarLinhaParametro(
-        `Mín ${parametro[campoMin]}`,
+        rotulo,
         Number(parametro[campoMin]),
         quantidadePontos,
         "#10B981"
@@ -181,9 +225,12 @@ function adicionarLinhasParametro(
     );
   }
   if (parametro && parametro[campoMax] != null) {
+    const rotulo = nomeParametro
+      ? `Parâmetro máximo ${nomeParametro}: ${formatarNumeroCurto(parametro[campoMax])}`
+      : `Máx ${parametro[campoMax]}`;
     datasets.push(
       criarLinhaParametro(
-        `Máx ${parametro[campoMax]}`,
+        rotulo,
         Number(parametro[campoMax]),
         quantidadePontos,
         "#F43F5E"
@@ -321,7 +368,7 @@ function montarHistoricoHora(historico) {
 
 function adicionarAoHistorico(resultado, dado) {
   resultado.dados.push(dado);
-  resultado.labels.push(dado.hora_de_captura);
+  resultado.labels.push(rotuloDoDado(dado));
   resultado.cpu.push(dado.porcentagem_cpu);
   resultado.ram.push(dado.porcentagem_ram);
   resultado.swap.push(dado.media_swap_porcentagem);
@@ -369,10 +416,13 @@ function numeroOuNulo(valor) {
   return Number.isFinite(valor) ? valor : null;
 }
 
+function tbParaMiB(valorTb) {
+  return Number.isFinite(valorTb) ? valorTb * (1000 ** 4) / (1024 ** 2) : null;
+}
+
 function formatarRedeEmMiB(valorTb) {
-  if (!Number.isFinite(valorTb)) return '—';
-  const mib = valorTb * (1000 ** 4) / (1024 ** 2);
-  return mib.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+  const mib = tbParaMiB(valorTb);
+  return mib === null ? '—' : mib.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
 }
 
 function partesMinuto(minuto) {
@@ -465,7 +515,210 @@ function montarHistoricoRegistros(registros) {
     };
     adicionarAoHistorico(resultado, dado);
   }
+  completarHistorico(resultado, rotulosDoPeriodo());
   return resultado;
+}
+
+// Os períodos usam o dia do usuário: hora atual, dia atual e semana atual.
+const NOMES_DIAS_SEMANA = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+const CAMPOS_HISTORICO = [
+  "porcentagem_cpu", "porcentagem_ram", "porcentagem_disco", "media_swap_porcentagem",
+  "media_trafego_rede", "dados_enviados_medio", "dados_recebidos_medio",
+  "media_cpu_porcentagem", "media_cpu_frequencia", "media_ram_porcentagem",
+  "media_ram_disponivel", "media_disco_porcentagem", "media_disco_disponivel",
+  "media_qtd_requisicao_escrita", "media_qtd_requisicao_leitura",
+  "media_dados_enviados", "media_dados_recebidos", "media_dados_perdidos", "media_sockets_tw",
+];
+const CAMPOS_REDE_TB = [
+  "media_trafego_rede", "dados_enviados_medio", "dados_recebidos_medio",
+  "media_dados_enviados", "media_dados_recebidos",
+];
+
+function partesData(data) {
+  const ano = data.getFullYear();
+  const mes = String(data.getMonth() + 1).padStart(2, "0");
+  const dia = String(data.getDate()).padStart(2, "0");
+  return `${ano}-${mes}-${dia}`;
+}
+
+function inicioDoPeriodo() {
+  const agora = new Date();
+  const diaSemana = agora.getDay();
+  const diasAtras = diaSemana === 0 ? 6 : diaSemana - 1;
+  const segunda = new Date(agora);
+  segunda.setDate(segunda.getDate() - diasAtras);
+
+  if (periodoSelecionado === 1) return partesData(agora);
+  return partesData(segunda);
+}
+
+function diaDaSemana(horario) {
+  const [ano, mes, dia] = horario.slice(0, 10).split("-").map(Number);
+  return new Date(ano, mes - 1, dia).getDay();
+}
+
+function rotulosDoPeriodo() {
+  const rotulos = [];
+  if (periodoSelecionado === 0) {
+    for (let minuto = 5; minuto <= 60; minuto += 5) {
+      rotulos.push(String(minuto).padStart(2, "0") + "min");
+    }
+  } else if (periodoSelecionado === 1) {
+    for (let hora = 0; hora < 24; hora++) {
+      rotulos.push(String(hora).padStart(2, "0") + "h");
+    }
+  } else {
+    for (const nome of NOMES_DIAS_SEMANA) rotulos.push(nome);
+  }
+  return rotulos;
+}
+
+function rotuloDoDado(dado) {
+  return String(dado.hora_de_captura || "");
+}
+
+function completarHistorico(resultado, rotulos) {
+  if (periodoSelecionado === 0) return;
+
+  const campos = Object.keys(resultado).filter((chave) => chave !== "labels" && chave !== "dados");
+  const originais = {};
+  for (const campo of campos) originais[campo] = [...resultado[campo]];
+  const rotulosOriginais = [...resultado.labels];
+
+  resultado.labels = [];
+  for (const campo of campos) resultado[campo] = [];
+
+  for (const rotulo of rotulos) {
+    const indice = rotulosOriginais.indexOf(rotulo);
+    resultado.labels.push(rotulo);
+    for (const campo of campos) {
+      resultado[campo].push(indice === -1 ? null : originais[campo][indice]);
+    }
+  }
+}
+
+function converterAmostra(amostra) {
+  const tx = mibParaTb(amostra.enviados_mib);
+  const rx = mibParaTb(amostra.recebidos_mib);
+  return {
+    hora_de_captura: String(amostra.horario || "").slice(11, 16),
+    porcentagem_cpu: numeroOuNulo(amostra.cpu),
+    porcentagem_ram: numeroOuNulo(amostra.ram),
+    porcentagem_disco: numeroOuNulo(amostra.disco),
+    media_swap_porcentagem: numeroOuNulo(amostra.swap),
+    media_trafego_rede: tx === null || rx === null ? null : tx + rx,
+    dados_enviados_medio: tx,
+    dados_recebidos_medio: rx,
+    media_cpu_porcentagem: numeroOuNulo(amostra.cpu),
+    media_cpu_frequencia: numeroOuNulo(amostra.frequencia_ghz),
+    media_ram_porcentagem: numeroOuNulo(amostra.ram),
+    media_ram_disponivel: numeroOuNulo(amostra.ram_livre_gib),
+    media_disco_porcentagem: numeroOuNulo(amostra.disco),
+    media_disco_disponivel: numeroOuNulo(amostra.disco_livre_gib),
+    media_qtd_requisicao_escrita: numeroOuNulo(amostra.escritas_acumuladas),
+    media_qtd_requisicao_leitura: numeroOuNulo(amostra.leituras_acumuladas),
+    media_dados_enviados: tx,
+    media_dados_recebidos: rx,
+    media_dados_perdidos: numeroOuNulo(amostra.erros_recebimento),
+    media_sockets_tw: numeroOuNulo(amostra.sockets_time_wait),
+  };
+}
+
+function mediarRegistros(registros, hora) {
+  const dado = { hora_de_captura: hora };
+  for (const campo of CAMPOS_HISTORICO) {
+    let soma = 0;
+    let quantidade = 0;
+    for (const registro of registros) {
+      const valor = registro[campo];
+      if (!Number.isFinite(valor)) continue;
+      soma += valor;
+      quantidade++;
+    }
+    const media = soma / quantidade;
+    if (CAMPOS_REDE_TB.includes(campo)) {
+      dado[campo] = quantidade === 0 ? null : media;
+    } else {
+      dado[campo] = quantidade === 0 ? null : Number(media.toFixed(2));
+    }
+  }
+  return dado;
+}
+
+async function carregarAmostrasHistorico(hostname) {
+  if (
+    amostrasEmCache &&
+    hostnameEmCache === hostname &&
+    Date.now() - cacheAmostrasEm < 300000
+  ) {
+    return amostrasEmCache;
+  }
+
+  const historico = await api.get(
+    `/gold/empresa/${ID_EMPRESA}/${encodeURIComponent(hostname)}/monitoramento/historico.json`
+  );
+  if (!historico || !Array.isArray(historico.colunas) || !Array.isArray(historico.amostras)) return [];
+
+  amostrasEmCache = historico.amostras.map((linha) => {
+    const amostra = {};
+    for (let i = 0; i < historico.colunas.length; i++) {
+      amostra[historico.colunas[i]] = linha[i];
+    }
+    return amostra;
+  });
+  hostnameEmCache = hostname;
+  cacheAmostrasEm = Date.now();
+  return amostrasEmCache;
+}
+
+function filtrarPorPeriodo(amostras) {
+  const inicio = inicioDoPeriodo();
+  return amostras.filter((amostra) => {
+    const data = String(amostra.horario || "").slice(0, 10);
+    return data >= inicio;
+  });
+}
+
+function montarHistoricoAmostras(amostras) {
+  const resultado = criarHistoricoVazio();
+
+  if (periodoSelecionado === 0) {
+    for (const amostra of amostras) {
+      adicionarAoHistorico(resultado, converterAmostra(amostra));
+    }
+    completarHistorico(resultado, rotulosDoPeriodo());
+    return resultado;
+  }
+
+  const grupos = new Map();
+  for (const amostra of amostras) {
+    const horario = String(amostra.horario || "");
+    const chave = periodoSelecionado === 1 ? horario.slice(0, 13) : diaDaSemana(horario);
+    if (!grupos.has(chave)) grupos.set(chave, []);
+    grupos.get(chave).push(converterAmostra(amostra));
+  }
+
+  const chaves = Array.from(grupos.keys());
+  if (periodoSelecionado === 2) chaves.sort((a, b) => a - b);
+
+  for (const chave of chaves) {
+    const hora = periodoSelecionado === 1
+      ? `${String(chave).slice(11, 13)}h`
+      : NOMES_DIAS_SEMANA[chave];
+    adicionarAoHistorico(resultado, mediarRegistros(grupos.get(chave), hora));
+  }
+
+  completarHistorico(resultado, rotulosDoPeriodo());
+  return resultado;
+}
+
+async function carregarHistoricoPorPeriodo(hostname) {
+  if (periodoSelecionado === 0) {
+    return montarHistoricoRegistros(await carregarRegistros(hostname));
+  }
+
+  const amostras = await carregarAmostrasHistorico(hostname);
+  return montarHistoricoAmostras(filtrarPorPeriodo(amostras));
 }
 
 function trocarTempo(indice) {
@@ -479,35 +732,13 @@ function trocarTempo(indice) {
   }
 
   opcoesBotoesTempo[indice].classList.add("opcao-tempo-selecionada");
-
-  switch (indice) {
-    case 0:
-      intervaloTempo = [
-        "05min", "10min", "15min", "20min", "25min", "30min", "35min", "40min", "45min", "50min", "55min", "60min", ];
-      break;
-
-    case 1:
-      intervaloTempo = [
-        "01h", "02h", "03h", "04h", "05h", "06h", "07h", "08h", "09h", "10h", "11h", "12h", ];
-      break;
-
-    case 2:
-      intervaloTempo = [
-        "02h", "04h", "06h", "08h", "10h", "12h", "14h", "16h", "18h", "20h", "22h", "24h", ];
-      break;
-
-    case 3:
-      intervaloTempo = [
-        "Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", ];
-      break;
-
-    default:
-      break;
-  }
+  periodoSelecionado = indice;
+  intervaloTempo = rotulosDoPeriodo();
 
   if (grafico) {
     grafico.data.labels = intervaloTempo;
     grafico.update();
+    trocarMonitoramento(sessaoAtual);
   }
 }
 
@@ -540,14 +771,16 @@ async function trocarMonitoramento(indice) {
   if (!mainframe) return;
 
   const hostname = mainframe.hostname;
+  const periodo = periodoSelecionado;
   let historico;
   let mainframeDetalhado;
   try {
-    const [registros, detalhes] = await Promise.all([
-      carregarRegistros(hostname),
+    const [historicoCarregado, detalhes] = await Promise.all([
+      carregarHistoricoPorPeriodo(hostname),
       buscarParametrosMainframe(),
     ]);
-    historico = montarHistoricoRegistros(registros);
+    if (periodo !== periodoSelecionado) return;
+    historico = historicoCarregado;
     mainframeDetalhado = detalhes;
   } catch (erro) {
     if (sessaoAtual === indice) sessaoKpis.textContent = erro.message;
@@ -614,7 +847,7 @@ async function trocarMonitoramento(indice) {
       let mediaCpu = obterMedia(historico.cpu);
       let mediaRam = obterMedia(historico.ram);
       let mediaDisco = obterMedia(historico.disco);
-      let mediaRede = obterMedia(historico.redeTrafego);
+      let mediaRede = obterMediaRede(historico.redeTrafego);
 
       let classesKpi = [
         "",
@@ -634,13 +867,22 @@ async function trocarMonitoramento(indice) {
         formatarRedeEmMiB(mediaRede) + " TB",
       ];
 
+      let observacoesKpi = [
+        "—",
+        "—",
+        obterObservacaoParametro(mediaCpu, parametroCpu && parametroCpu.cpu_pct_min, parametroCpu && parametroCpu.cpu_pct_max, "%"),
+        obterObservacaoParametro(mediaRam, parametroRam && parametroRam.ram_pct_min, parametroRam && parametroRam.ram_pct_max, "%"),
+        obterObservacaoParametro(mediaDisco, parametroDisco && parametroDisco.disco_pct_min, parametroDisco && parametroDisco.disco_pct_max, "%"),
+        obterObservacaoParametro(mediaRede, parametroRede && parametroRede.tb_min, parametroRede && parametroRede.tb_max, " TB"),
+      ];
+
       dadosCpu = historico.cpu;
       dadosRam = historico.ram;
       dadosDisco = historico.disco;
       dadosSwap = historico.swap;
 
       for (let i = 0; i < titulosKpi.length; i++) {
-        todasKpis += criarKPI(titulosKpi[i], dadosKpi[i], "...", classesKpi[i]);
+        todasKpis += criarKPI(titulosKpi[i], dadosKpi[i], observacoesKpi[i] ?? "—", classesKpi[i]);
       }
 
       sessaoKpis.innerHTML = todasKpis;
@@ -719,13 +961,6 @@ async function trocarMonitoramento(indice) {
             fill: false,
           },
         ];
-        adicionarLinhasParametro(
-          grafico.data.datasets,
-          parametroCpu,
-          "cpu_pct_min",
-          "cpu_pct_max",
-          historico.labels.length
-        );
         configurarEixoY("%", 0, 100);
         grafico.update();
       }
@@ -741,8 +976,8 @@ async function trocarMonitoramento(indice) {
         "Sockets TIME_WAIT",
       ];
       let parametroRede = obterParametroPorTipo(parametros, "REDE");
-      let mediaTx = obterMedia(historico.redeTxMedia);
-      let mediaRx = obterMedia(historico.redeRxMedia);
+      let mediaTx = obterMediaRede(historico.redeTxMedia);
+      let mediaRx = obterMediaRede(historico.redeRxMedia);
       let mediaPerdidos = obterMedia(historico.redePerdidos);
       let mediaTw = obterMedia(historico.redeTw);
 
@@ -762,8 +997,16 @@ async function trocarMonitoramento(indice) {
         mediaTw,
       ];
 
+      let observacoesKpi = [
+        "—",
+        obterObservacaoParametro(mediaTx, parametroRede && parametroRede.tb_min, parametroRede && parametroRede.tb_max, " TB"),
+        obterObservacaoParametro(mediaRx, parametroRede && parametroRede.tb_min, parametroRede && parametroRede.tb_max, " TB"),
+        obterObservacaoParametro(mediaPerdidos, parametroRede && parametroRede.pkt_min, parametroRede && parametroRede.pkt_max, " pkt"),
+        obterObservacaoParametro(mediaTw, parametroRede && parametroRede.tw_min, parametroRede && parametroRede.tw_max, " tw"),
+      ];
+
       for (let i = 0; i < titulosKpi.length; i++) {
-        todasKpis += criarKPI(titulosKpi[i], dadosKpi[i], "...", classesKpi[i]);
+        todasKpis += criarKPI(titulosKpi[i], dadosKpi[i], observacoesKpi[i] ?? "—", classesKpi[i]);
       }
 
       sessaoKpis.innerHTML = todasKpis;
@@ -774,21 +1017,26 @@ async function trocarMonitoramento(indice) {
                 <th>Dados Recebidos</th>
                 <th>Pacotes Perdidos</th>
                 <th>Sockets TIME_WAIT</th>
+                <th>Status</th>
             `;
 
-      linhasTabela = historico.dados.map((dado) => ({
-        hora_de_captura: dado.hora_de_captura,
-        status: "",
-        html: `
+      linhasTabela = historico.dados.map((dado) => {
+        const statusLinha = obterStatusLinhaGeral(dado, parametros);
+        return {
+          hora_de_captura: dado.hora_de_captura,
+          status: statusLinha,
+          html: `
                 <tr>
                     <td>${dado.hora_de_captura}</td>
                     <td>${formatarRedeEmMiB(dado.media_dados_enviados)} TB</td>
                     <td>${formatarRedeEmMiB(dado.media_dados_recebidos)} TB</td>
                     <td>${dado.media_dados_perdidos}</td>
                     <td>${dado.media_sockets_tw}</td>
+                    <td ${obterEstiloStatus(statusLinha)}>${statusLinha}</td>
                 </tr>
             `,
-      }));
+        };
+      });
 
       renderizarTabela();
 
@@ -797,7 +1045,7 @@ async function trocarMonitoramento(indice) {
         grafico.data.datasets = [
           {
             label: "Tx (Enviados)",
-            data: historico.redeTxMedia,
+            data: historico.redeTxMedia.map(tbParaMiB),
             borderColor: "#00BCD4",
             backgroundColor: "#00BCD4",
             borderWidth: 2,
@@ -806,7 +1054,7 @@ async function trocarMonitoramento(indice) {
           },
           {
             label: "Rx (Recebidos)",
-            data: historico.redeRxMedia,
+            data: historico.redeRxMedia.map(tbParaMiB),
             borderColor: "#E91E63",
             backgroundColor: "#E91E63",
             borderWidth: 2,
@@ -819,9 +1067,10 @@ async function trocarMonitoramento(indice) {
           parametroRede,
           "tb_min",
           "tb_max",
-          historico.labels.length
+          historico.labels.length,
+          "Rede"
         );
-        configurarEixoY(" TB", 0, undefined);
+        configurarEixoY(" MiB", 0, undefined);
         grafico.update();
       }
       break;
@@ -849,8 +1098,14 @@ async function trocarMonitoramento(indice) {
         mediaFrequencia + " GHz",
       ];
 
+      let observacoesKpi = [
+        "—",
+        obterObservacaoParametro(mediaCpu, parametroCpu && parametroCpu.cpu_pct_min, parametroCpu && parametroCpu.cpu_pct_max, "%"),
+        obterObservacaoParametro(mediaFrequencia, parametroCpu && parametroCpu.freq_min, parametroCpu && parametroCpu.freq_max, " GHz"),
+      ];
+
       for (let i = 0; i < titulosKpi.length; i++) {
-        todasKpis += criarKPI(titulosKpi[i], dadosKpi[i], "...", classesKpi[i]);
+        todasKpis += criarKPI(titulosKpi[i], dadosKpi[i], observacoesKpi[i] ?? "—", classesKpi[i]);
       }
 
       sessaoKpis.innerHTML = todasKpis;
@@ -859,19 +1114,24 @@ async function trocarMonitoramento(indice) {
                 <th>Data Hora</th>
                 <th>CPU</th>
                 <th>Frequência CPU</th>
+                <th>Status</th>
             `;
 
-      linhasTabela = historico.dados.map((dado) => ({
-        hora_de_captura: dado.hora_de_captura,
-        status: "",
-        html: `
+      linhasTabela = historico.dados.map((dado) => {
+        const statusLinha = obterStatusLinhaGeral(dado, parametros);
+        return {
+          hora_de_captura: dado.hora_de_captura,
+          status: statusLinha,
+          html: `
                 <tr>
                     <td>${dado.hora_de_captura}</td>
                     <td>${dado.media_cpu_porcentagem}%</td>
                     <td>${dado.media_cpu_frequencia} GHz</td>
+                    <td ${obterEstiloStatus(statusLinha)}>${statusLinha}</td>
                 </tr>
             `,
-      }));
+        };
+      });
 
       renderizarTabela();
 
@@ -893,7 +1153,8 @@ async function trocarMonitoramento(indice) {
           parametroCpu,
           "cpu_pct_min",
           "cpu_pct_max",
-          historico.labels.length
+          historico.labels.length,
+          "Porcentagem"
         );
         configurarEixoY("%", 0, 100);
         grafico.update();
@@ -928,8 +1189,15 @@ async function trocarMonitoramento(indice) {
         mediaSwap + "%",
       ];
 
+      let observacoesKpi = [
+        "—",
+        obterObservacaoParametro(mediaRam, parametroRam && parametroRam.ram_pct_min, parametroRam && parametroRam.ram_pct_max, "%"),
+        obterObservacaoParametro(mediaLivre, parametroRam && parametroRam.gb_min, parametroRam && parametroRam.gb_max, " GB"),
+        obterObservacaoParametro(mediaSwap, parametroSwap && parametroSwap.swap_pct_min, parametroSwap && parametroSwap.swap_pct_max, "%"),
+      ];
+
       for (let i = 0; i < titulosKpi.length; i++) {
-        todasKpis += criarKPI(titulosKpi[i], dadosKpi[i], "...", classesKpi[i]);
+        todasKpis += criarKPI(titulosKpi[i], dadosKpi[i], observacoesKpi[i] ?? "—", classesKpi[i]);
       }
 
       sessaoKpis.innerHTML = todasKpis;
@@ -939,20 +1207,25 @@ async function trocarMonitoramento(indice) {
                 <th>RAM</th>
                 <th>SWAP</th>
                 <th>RAM Disponível</th>
+                <th>Status</th>
             `;
 
-      linhasTabela = historico.dados.map((dado) => ({
-        hora_de_captura: dado.hora_de_captura,
-        status: "",
-        html: `
+      linhasTabela = historico.dados.map((dado) => {
+        const statusLinha = obterStatusLinhaGeral(dado, parametros);
+        return {
+          hora_de_captura: dado.hora_de_captura,
+          status: statusLinha,
+          html: `
                 <tr>
                     <td>${dado.hora_de_captura}</td>
                     <td>${dado.media_ram_porcentagem}%</td>
                     <td>${dado.media_swap_porcentagem}%</td>
                     <td>${dado.media_ram_disponivel} GB</td>
+                    <td ${obterEstiloStatus(statusLinha)}>${statusLinha}</td>
                 </tr>
             `,
-      }));
+        };
+      });
 
       renderizarTabela();
 
@@ -983,7 +1256,8 @@ async function trocarMonitoramento(indice) {
           parametroRam,
           "ram_pct_min",
           "ram_pct_max",
-          historico.labels.length
+          historico.labels.length,
+          "Porcentagem"
         );
         configurarEixoY("%", 0, 100);
         grafico.update();
@@ -1021,8 +1295,16 @@ async function trocarMonitoramento(indice) {
         mediaLeitura,
       ];
 
+      let observacoesKpi = [
+        "—",
+        obterObservacaoParametro(mediaDisco, parametroDisco && parametroDisco.disco_pct_min, parametroDisco && parametroDisco.disco_pct_max, "%"),
+        obterObservacaoParametro(mediaLivre, parametroDisco && parametroDisco.pb_min, parametroDisco && parametroDisco.pb_max, " GB"),
+        obterObservacaoParametro(mediaEscrita, parametroDisco && parametroDisco.req_min, parametroDisco && parametroDisco.req_max, " req"),
+        obterObservacaoParametro(mediaLeitura, parametroDisco && parametroDisco.req_min, parametroDisco && parametroDisco.req_max, " req"),
+      ];
+
       for (let i = 0; i < titulosKpi.length; i++) {
-        todasKpis += criarKPI(titulosKpi[i], dadosKpi[i], "...", classesKpi[i]);
+        todasKpis += criarKPI(titulosKpi[i], dadosKpi[i], observacoesKpi[i] ?? "—", classesKpi[i]);
       }
 
       sessaoKpis.innerHTML = todasKpis;
@@ -1033,21 +1315,26 @@ async function trocarMonitoramento(indice) {
                 <th>Disco Disponível</th>
                 <th>Dados Enviados</th>
                 <th>Dados Recebidos</th>
+                <th>Status</th>
             `;
 
-      linhasTabela = historico.dados.map((dado) => ({
-        hora_de_captura: dado.hora_de_captura,
-        status: "",
-        html: `
+      linhasTabela = historico.dados.map((dado) => {
+        const statusLinha = obterStatusLinhaGeral(dado, parametros);
+        return {
+          hora_de_captura: dado.hora_de_captura,
+          status: statusLinha,
+          html: `
                 <tr>
                     <td>${dado.hora_de_captura}</td>
                     <td>${dado.media_disco_porcentagem}%</td>
                     <td>${dado.media_disco_disponivel} GB</td>
                     <td>${dado.media_qtd_requisicao_escrita}</td>
                     <td>${dado.media_qtd_requisicao_leitura}</td>
+                    <td ${obterEstiloStatus(statusLinha)}>${statusLinha}</td>
                 </tr>
             `,
-      }));
+        };
+      });
 
       renderizarTabela();
 
@@ -1078,7 +1365,8 @@ async function trocarMonitoramento(indice) {
           parametroDisco,
           "req_min",
           "req_max",
-          historico.labels.length
+          historico.labels.length,
+          "Requisições"
         );
         configurarEixoY(" req", 0, undefined);
         grafico.update();
@@ -1253,7 +1541,6 @@ async function inicializarPagina() {
   document.querySelector("#filtro-tempo-tabela")?.addEventListener("change", renderizarTabela);
 
   trocarTempo(0);
-  await trocarMonitoramento(0);
   setInterval(() => trocarMonitoramento(sessaoAtual), 60000);
 }
 
