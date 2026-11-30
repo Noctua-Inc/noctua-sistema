@@ -331,6 +331,23 @@
     .servidores-status-resumo strong {
         font-size: 20px;
     }
+
+    .servidores-filtros {
+        gap: 10px;
+    }
+
+    .servidores-tabela th,
+    .servidores-tabela td {
+        padding: 10px 14px;
+    }
+
+    .billing-card {
+        padding: 16px;
+    }
+
+    .billing-valor {
+        font-size: 19px;
+    }
 }
 
 /* KPIs de billing AWS, no mesmo padrão visual do index.html da raiz */

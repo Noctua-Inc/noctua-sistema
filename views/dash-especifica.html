@@ -78,7 +78,9 @@
             <section class="sessao-fundo sessao-grafico">
                 <div class="parte-acima">
                     <h2 class="titulo-grafico"></h2>
-    
+
+                    <div class="legenda-momentos" id="legendaMomentos"></div>
+
                     <div class="opcoes-tempo">
                         <button class="opcao-tempo opcao-tempo-selecionada" onclick="trocarTempo(0)">
                             1h
@@ -126,14 +128,16 @@
                     </select>
                 </div>
 
-                 <table>
-                    <thead>
-                        <tr class="titulo-grafico" id="tituloTabela">
-                        </tr>
-                    </thead>
-                    <tbody id="corpoTabela">
-                    </tbody>
-                </table>
+                <div class="tabela-historico-scroll">
+                    <table>
+                        <thead>
+                            <tr class="titulo-grafico" id="tituloTabela">
+                            </tr>
+                        </thead>
+                        <tbody id="corpoTabela">
+                        </tbody>
+                    </table>
+                </div>
             </section>
         </div>
     </main>

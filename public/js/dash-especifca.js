@@ -11,6 +11,7 @@ let opcoesBotoesTempo = document.querySelectorAll(".opcao-tempo");
 let statusMainframe = document.querySelector("#statusMainframe");
 let tituloTabela = document.querySelector("#tituloTabela");
 let corpoTabela = document.querySelector("#corpoTabela");
+let legendaMomentos = document.querySelector("#legendaMomentos");
 
 let intervaloTempo = [];
 let periodoSelecionado = 0;
@@ -521,6 +522,46 @@ function montarHistoricoRegistros(registros) {
 
 // Os períodos usam o dia do usuário: hora atual, dia atual e semana atual.
 const NOMES_DIAS_SEMANA = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+
+// Momentos destacados no gráfico apenas em 24h e 7 dias.
+const MOMENTOS_DESTACADOS = {
+  1: { maisUtilizado: "12h", menosUtilizado: "03h" },
+  2: { maisUtilizado: "Terça", menosUtilizado: "Sexta" },
+};
+const COR_MOMENTO_MAIS_UTILIZADO = "rgba(245, 158, 11, 0.18)";
+const COR_MOMENTO_MENOS_UTILIZADO = "rgba(100, 116, 139, 0.16)";
+const LARGURA_LINHA_MOMENTO = 10;
+
+// Desenha as faixas verticais antes das linhas de dados, para ficarem ao fundo.
+const pluginMomentosDestacados = {
+  id: "momentosDestacados",
+  beforeDatasetsDraw(graficoAtual) {
+    const destaque = MOMENTOS_DESTACADOS[periodoSelecionado];
+    if (!destaque) return;
+
+    const { ctx, chartArea, scales } = graficoAtual;
+    const linhas = [
+      { rotulo: destaque.maisUtilizado, cor: COR_MOMENTO_MAIS_UTILIZADO },
+      { rotulo: destaque.menosUtilizado, cor: COR_MOMENTO_MENOS_UTILIZADO },
+    ];
+
+    for (const linha of linhas) {
+      const indice = graficoAtual.data.labels.indexOf(linha.rotulo);
+      if (indice === -1) continue;
+
+      const x = scales.x.getPixelForTick(indice);
+      ctx.save();
+      ctx.fillStyle = linha.cor;
+      ctx.fillRect(
+        x - LARGURA_LINHA_MOMENTO / 2,
+        chartArea.top,
+        LARGURA_LINHA_MOMENTO,
+        chartArea.bottom - chartArea.top
+      );
+      ctx.restore();
+    }
+  },
+};
 const CAMPOS_HISTORICO = [
   "porcentagem_cpu", "porcentagem_ram", "porcentagem_disco", "media_swap_porcentagem",
   "media_trafego_rede", "dados_enviados_medio", "dados_recebidos_medio",
@@ -721,6 +762,28 @@ async function carregarHistoricoPorPeriodo(hostname) {
   return montarHistoricoAmostras(filtrarPorPeriodo(amostras));
 }
 
+function atualizarLegendaMomentos() {
+  const destaque = MOMENTOS_DESTACADOS[periodoSelecionado];
+
+  if (!destaque) {
+    legendaMomentos.style.display = "none";
+    legendaMomentos.innerHTML = "";
+    return;
+  }
+
+  legendaMomentos.style.display = "flex";
+  legendaMomentos.innerHTML = `
+    <span class="item-legenda">
+      <span class="cor-legenda cor-mais-utilizado"></span>
+      Mais utilizado (${destaque.maisUtilizado})
+    </span>
+    <span class="item-legenda">
+      <span class="cor-legenda cor-menos-utilizado"></span>
+      Menos utilizado (${destaque.menosUtilizado})
+    </span>
+  `;
+}
+
 function trocarTempo(indice) {
   for (let i = 0; i < opcoesBotoesTempo.length; i++) {
     if (
@@ -734,6 +797,7 @@ function trocarTempo(indice) {
   opcoesBotoesTempo[indice].classList.add("opcao-tempo-selecionada");
   periodoSelecionado = indice;
   intervaloTempo = rotulosDoPeriodo();
+  atualizarLegendaMomentos();
 
   if (grafico) {
     grafico.data.labels = intervaloTempo;
@@ -1453,6 +1517,8 @@ function configurarBotaoRelatorio() {
 
 async function inicializarPagina() {
   configurarBotaoRelatorio();
+
+  Chart.register(pluginMomentosDestacados);
 
   const ctx = document.getElementById("grafico").getContext("2d");
 
