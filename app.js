@@ -8,6 +8,7 @@ import routesAuth from './src/routes/authRoutes.js';
 import routesCargo from './src/routes/cargo.js';
 import routesGold from './src/routes/gold.js';
 import routesProcessos from './src/routes/processoRoutes.js';
+import routesBilling from './src/routes/billing.js';
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -34,6 +35,7 @@ app.use('/api/autenticacao', routesAuth);
 app.use('/api/cargo', routesCargo);
 app.use('/api/gold', routesGold);
 app.use('/api/processos', routesProcessos);
+app.use('/api/billing', routesBilling);
 
 app.get('/api/config/relatorio', (_req, res) => {
     const url = process.env.URL_LAMBDA_RELATORIO?.trim();

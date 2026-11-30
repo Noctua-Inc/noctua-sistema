@@ -43,6 +43,33 @@
                 </article>
             </section>
 
+            <section class="servidores-billing" aria-label="Custos e consumo da AWS no mês atual" aria-live="polite">
+                <article class="servidores-indicador billing-card">
+                    <div class="billing-cabecalho">
+                        <h2><i class="fa-brands fa-aws" aria-hidden="true"></i> Custos &amp; Consumo AWS (Mês Atual)</h2>
+                        <span class="billing-prefixo" id="billing-prefixo">—</span>
+                    </div>
+                    <div class="billing-metricas">
+                        <div class="billing-item">
+                            <p class="billing-valor" id="billing-custo-total">—</p>
+                            <p class="billing-label">Custo acumulado (mês)</p>
+                            <span class="billing-detalhe" id="billing-custo-ec2">—</span>
+                        </div>
+                        <div class="billing-item">
+                            <p class="billing-valor" id="billing-custo-s3">—</p>
+                            <p class="billing-label">Custo S3 (Standard)</p>
+                            <span class="billing-detalhe" id="billing-armazenamento">—</span>
+                        </div>
+                        <div class="billing-item">
+                            <p class="billing-valor" id="billing-custo-lambda">—</p>
+                            <p class="billing-label">Custo Lambda</p>
+                            <span class="billing-detalhe" id="billing-invocacoes">—</span>
+                        </div>
+                    </div>
+                    <p class="billing-aviso" id="billing-aviso" role="status" hidden></p>
+                </article>
+            </section>
+
             <section class="servidores-listagem" aria-labelledby="titulo-listagem">
                 <div class="servidores-filtros">
                     <h2 id="titulo-listagem">Mainframes</h2>

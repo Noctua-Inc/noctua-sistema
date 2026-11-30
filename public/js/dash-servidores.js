@@ -234,4 +234,42 @@ document.addEventListener('DOMContentLoaded', () => {
     filtroStatus.addEventListener('change', atualizarTabela);
     carregarMainframes();
     setInterval(carregarMainframes, 60000);
+
+    function formatarMoeda(valor) {
+        return Number.isFinite(valor)
+            ? valor.toLocaleString('pt-BR', { style: 'currency', currency: 'USD' })
+            : '—';
+    }
+
+    async function carregarBilling() {
+        if (!idEmpresa) return;
+
+        try {
+            const dados = await api.get(`/billing/empresa/${idEmpresa}`);
+            document.getElementById('billing-prefixo').textContent = `/${dados.prefixo}/`;
+            document.getElementById('billing-custo-total').textContent = formatarMoeda(dados.custo_total);
+            document.getElementById('billing-custo-s3').textContent =
+                `~ ${formatarMoeda(dados.custo_s3)}`;
+            document.getElementById('billing-armazenamento').textContent =
+                `${dados.armazenamento_gb.toLocaleString('pt-BR', { maximumFractionDigits: 3 })} GB no bucket`;
+            document.getElementById('billing-custo-lambda').textContent =
+                `~ ${formatarMoeda(dados.custo_lambda)}`;
+            document.getElementById('billing-invocacoes').textContent =
+                `${dados.invocacoes_lambda.toLocaleString('pt-BR')} execuções`;
+            document.getElementById('billing-custo-ec2').textContent =
+                `EC2: ${formatarMoeda(dados.custo_ec2)} / empresa`;
+
+            const aviso = document.getElementById('billing-aviso');
+            aviso.textContent = dados.aviso || '';
+            aviso.hidden = !dados.aviso;
+        } catch (erro) {
+            console.error('Não foi possível carregar o billing da AWS:', erro);
+            const aviso = document.getElementById('billing-aviso');
+            aviso.textContent = 'Não foi possível carregar os custos da AWS.';
+            aviso.hidden = false;
+        }
+    }
+
+    carregarBilling();
+    setInterval(carregarBilling, 60000);
 });
