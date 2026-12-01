@@ -1,9 +1,9 @@
 import authModel from '../model/authModel.js';
 import bcrypt from 'bcrypt';
 
-class AuthController {
+export class AuthController {
 
-    static async autenticar(req, res) {
+    async autenticar(req, res) {
 
         try {
 

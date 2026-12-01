@@ -1,13 +1,14 @@
 import express from 'express';
-import mainframeController from '../controller/mainframeController.js';
+import MainframeController from '../controller/mainframeController.js';
 
 const router = express.Router();
+const mainframeController = new MainframeController();
 
-router.get('/empresa/:id', mainframeController.listar);
-router.get('/idEmpresa/:idEmpresa/idMainFrame/:idMainFrame', mainframeController.listaPorIdMainframeId);
-router.get('/:id', mainframeController.buscarPorId);
-router.post('/', mainframeController.criar);
-router.put('/:id', mainframeController.atualizar);
-router.delete('/:id', mainframeController.remover);
+router.get('/empresa/:id', (req, res) => mainframeController.listar(req, res));
+router.get('/idEmpresa/:idEmpresa/idMainFrame/:idMainFrame', (req, res) => mainframeController.listaPorIdMainframeId(req, res));
+router.get('/:id', (req, res) => mainframeController.buscarPorId(req, res));
+router.post('/', (req, res) => mainframeController.criar(req, res));
+router.put('/:id', (req, res) => mainframeController.atualizar(req, res));
+router.delete('/:id', (req, res) => mainframeController.remover(req, res));
 
 export default router;

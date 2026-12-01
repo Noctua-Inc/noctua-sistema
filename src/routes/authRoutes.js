@@ -1,9 +1,9 @@
 import express from 'express';
-import authController from '../controller/authController.js';
-
+import AuthController from '../controller/authController.js';
 
 const router = express.Router();
+const authController = new AuthController();
 
-router.post('/', authController.autenticar);
+router.post('/', (req, res) => authController.autenticar(req, res));
 
 export default router;

@@ -1,12 +1,13 @@
 import express from 'express';
-import cargoController from '../controller/cargoController.js';
+import CargoController from '../controller/cargoController.js';
 
 const router = express.Router();
+const cargoController = new CargoController();
 
-router.get('/:id', cargoController.listar);
-router.get('/:idCargo/:idEmpresa', cargoController.buscarPermissoes)
-router.put('/:id', cargoController.atualizar)
-router.delete('/:id', cargoController.deletar);
-router.post('/:id', cargoController.criar);
+router.get('/:id', (req, res) => cargoController.listar(req, res));
+router.get('/:idCargo/:idEmpresa', (req, res) => cargoController.buscarPermissoes(req, res));
+router.put('/:id', (req, res) => cargoController.atualizar(req, res));
+router.delete('/:id', (req, res) => cargoController.deletar(req, res));
+router.post('/:id', (req, res) => cargoController.criar(req, res));
 
 export default router;

@@ -1,8 +1,9 @@
 import express from 'express';
-import goldController from '../controller/goldController.js';
+import GoldController from '../controller/goldController.js';
 import goldService from '../service/goldService.js';
 
 const router = express.Router();
+const goldController = new GoldController();
 
 router.get('/empresa/:idEmpresa/previsoes/resumo.json', (req, res) =>
     goldController.carregar(req, res, empresa => goldService.lerJson(empresa, 'previsoes/resumo.json')));
