@@ -114,6 +114,16 @@ async function listar(req, res) {
   }
 }
 
+async function listarHostnames(req, res) {
+  try {
+    const hostnames = await mainframeModel.listarHostnames(req.params.idEmpresa);
+    res.json(hostnames);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ erro: 'Erro ao buscar hostnames dos mainframes.' });
+  }
+}
+
 async function listaPorIdMainframeId(req, res) {
   try {
     const idEmpresa = req.params.idEmpresa;
@@ -175,4 +185,4 @@ async function remover(req, res) {
   }
 }
 
-export default { listar, listaPorIdMainframeId, buscarPorId, criar, atualizar, remover };
+export default { listar, listarHostnames, listaPorIdMainframeId, buscarPorId, criar, atualizar, remover };

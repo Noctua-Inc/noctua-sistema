@@ -33,6 +33,15 @@ async function listar(idEmpresa) {
   return rows;
 }
 
+async function listarHostnames(idEmpresa) {
+  const [mainframes] = await pool.execute(
+    'SELECT hostname FROM mainframe WHERE fk_empresa = ? ORDER BY hostname',
+    [idEmpresa]
+  );
+
+  return mainframes.map(mainframe => mainframe.hostname);
+}
+
 async function listaPorIdMainframeId(idEmpresa, idMainFrame) {
   const [rows] = await pool.execute(
     `
@@ -174,4 +183,4 @@ async function remover(id) {
   }
 }
 
-export default { listar, listaPorIdMainframeId, buscarPorId, criar, atualizar, remover };
+export default { listar, listarHostnames, listaPorIdMainframeId, buscarPorId, criar, atualizar, remover };

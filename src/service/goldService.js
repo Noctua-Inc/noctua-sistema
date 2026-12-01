@@ -26,6 +26,10 @@ async function lerJson(empresa, caminho) {
     return JSON.parse(texto);
 }
 
+async function lerAlertas(empresa) {
+    return lerJson(empresa, 'alertas.json');
+}
+
 async function lerMonitoramento(empresa, hostname, arquivo) {
     const pasta = 'gustavo/monitoramentoComponentes/';
     const prefixoArquivo = `${hostname}_`;
@@ -89,4 +93,4 @@ async function lerArquivoMonitoramento(empresa, hostname, arquivo) {
     return lerJson(empresa, `${hostname}/monitoramentoComponentes/${arquivo}`);
 }
 
-export default {arquivoAusente, lerJson, lerMonitoramento, lerComponentes, lerArquivoMonitoramento, prefixoEmpresa};
+export default {arquivoAusente, lerJson, lerAlertas, lerMonitoramento, lerComponentes, lerArquivoMonitoramento, prefixoEmpresa};
