@@ -2,10 +2,10 @@
     const sidebar = document.querySelector('[data-dashboard-sidebar]');
     const menus = [
         { pagina: 'dash-servidores.html', icone: 'fa-server', titulo: 'Servidores' },
-        { pagina: 'dash-alertas.html', icone: 'fa-triangle-exclamation', titulo: 'Alertas' },
         { pagina: 'dash-previsao.html', icone: 'fa-chart-line', titulo: 'Previsões' },
-        { pagina: 'dash-correlacao.html', icone: 'fa-chart-simple', titulo: 'Correlação' },
+        { pagina: 'dash-alertas.html', icone: 'fa-triangle-exclamation', titulo: 'Alertas' },
         { pagina: 'dash-processos.html', icone: 'fa-list-check', titulo: 'Processos' },
+        { pagina: 'dash-correlacao.html', icone: 'fa-chart-simple', titulo: 'Correlação' },
         { pagina: 'mainframes.html', icone: 'fa-pen-to-square', titulo: 'Editar Servidores' },
         { pagina: 'cargos.html', icone: 'fa-user-tag', titulo: 'Cargos', id: 'cargos-html' },
         { pagina: 'cadastro-func.html', icone: 'fa-users', titulo: 'Usuários', id: 'funcionarios-html' }
