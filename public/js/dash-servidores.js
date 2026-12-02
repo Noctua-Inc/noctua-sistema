@@ -185,6 +185,22 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    async function verificarAlertas() {
+        for (let i = 0; i < mainframes.length; i++) {
+            const mainframe = mainframes[i];
+            if (mainframe.status !== 'ativo') continue;
+
+            try {
+                await api.post('/alerta/verificar', {
+                    idEmpresa: idEmpresa,
+                    hostname: mainframe.hostname
+                });
+            } catch (erro) {
+                console.error('Não foi possível verificar o alerta de', mainframe.hostname, erro);
+            }
+        }
+    }
+
     async function carregarMainframes() {
         if (!idEmpresa) {
             window.location.href = '/login.html';
@@ -219,6 +235,7 @@ document.addEventListener('DOMContentLoaded', () => {
             atualizacao.textContent = ultimaColeta || '—';
             aviso.textContent = 'Parte dos dados de monitoramento não pôde ser consultada.';
             aviso.hidden = !falhaTelemetria;
+            verificarAlertas();
         } catch (erro) {
             console.error(erro);
             aviso.textContent = 'Não foi possível atualizar as mainframes. Uma nova tentativa será feita automaticamente.';
