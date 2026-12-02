@@ -70,12 +70,6 @@
     font-weight: 600;
 }
 
-.previsao-secao-cabecalho p {
-    margin-top: 3px;
-    color: #64748b;
-    font-size: 11px;
-}
-
 .previsao-relatorio {
     min-width: 0;
     text-align: right;

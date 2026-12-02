@@ -34,10 +34,7 @@
                 </p>
                 <div class="previsao-controles" id="controles-previsao">
                     <div class="previsao-campo">
-                        <span id="label-componente">
-                            Componente · toda a dashboard
-                        </span>
-                        <div class="previsao-opcoes" id="componentes-previsao" role="group" aria-labelledby="label-componente">
+                        <div class="previsao-opcoes" id="componentes-previsao" role="group" aria-label="Componente">
                             <button type="button" id="botao-CPU" data-componente="CPU" onclick="escolherComponente('CPU')" aria-pressed="true">
                                 CPU
                             </button>
@@ -71,7 +68,6 @@
                         <header class="previsao-secao-cabecalho">
                             <div>
                                 <h2 id="titulo-secao-mainframe">Previsão por mainframe</h2>
-                                <p>A mainframe selecionada filtra os três indicadores e o gráfico desta seção.</p>
                             </div>
                             <div class="previsao-campo previsao-filtro-mainframe">
                                 <label for="mainframe-previsao">Mainframe</label>
@@ -143,7 +139,6 @@
                         <header class="previsao-secao-cabecalho">
                             <div>
                                 <h2 id="titulo-secao-empresa">Visão da empresa · CPU</h2>
-                                <p>Todas as mainframes · acompanha o componente escolhido no topo.</p>
                             </div>
                             <div class="previsao-relatorio">
                                 <button type="button" id="baixar-relatorio-capacidade">Baixar relatório de capacidade</button>
