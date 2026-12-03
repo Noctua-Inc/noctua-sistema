@@ -39,6 +39,10 @@ app.use('/api/processos', routesProcessos);
 app.use('/api/billing', routesBilling);
 app.use('/api/alerta', routesAlerta);
 
+app.get('/api/alertas/resumo', (_req, res) => {
+    res.sendFile(path.join(__dirname, 'src', 'dados', 'alertas-exemplo.json'));
+});
+
 app.get('/api/config/relatorio', (_req, res) => {
     const url = process.env.URL_LAMBDA_RELATORIO?.trim();
     if (!url) {

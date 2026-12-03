@@ -34,6 +34,15 @@ export class MainframeModel {
     return rows;
   }
 
+  static async listarHostnames(idEmpresa) {
+    const [mainframes] = await pool.execute(
+      'SELECT hostname FROM mainframe WHERE fk_empresa = ? ORDER BY hostname',
+      [idEmpresa]
+    );
+
+    return mainframes.map(mainframe => mainframe.hostname);
+  }
+
   static async listaPorIdMainframeId(idEmpresa, idMainFrame) {
     const [rows] = await pool.execute(
       `

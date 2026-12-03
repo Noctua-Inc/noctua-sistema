@@ -11,6 +11,9 @@ router.get('/empresa/:idEmpresa/previsoes/resumo.json', (req, res) =>
 router.get('/empresa/:idEmpresa/alertas/resumo.json', (req, res) =>
     goldController.carregar(req, res, empresa => goldService.lerJson(empresa, 'alertas/resumo.json')));
 
+router.get('/empresa/:idEmpresa/alertas.json', (req, res) =>
+    goldController.carregar(req, res, goldService.lerAlertas));
+
 router.get('/empresa/:idEmpresa/:prefixoMainframe/previsoes.json', (req, res) =>
     goldController.carregar(req, res, empresa => goldService.lerJson(empresa, `${req.params.prefixoMainframe}/previsoes.json`)));
 

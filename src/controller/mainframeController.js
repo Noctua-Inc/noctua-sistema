@@ -115,6 +115,16 @@ export class MainframeController {
         }
     }
 
+    async listarHostnames(req, res) {
+        try {
+            const hostnames = await MainframeModel.listarHostnames(req.params.idEmpresa);
+            res.json(hostnames);
+        } catch (err) {
+            console.error(err);
+            res.status(500).json({ erro: 'Erro ao buscar hostnames dos mainframes.' });
+        }
+    }
+
     async listaPorIdMainframeId(req, res) {
         try {
             const idEmpresa = req.params.idEmpresa;

@@ -4,6 +4,7 @@ import MainframeController from '../controller/mainframeController.js';
 const router = express.Router();
 const mainframeController = new MainframeController();
 
+router.get('/empresa/:idEmpresa/hostnames', (req, res) => mainframeController.listarHostnames(req, res));
 router.get('/empresa/:id', (req, res) => mainframeController.listar(req, res));
 router.get('/idEmpresa/:idEmpresa/idMainFrame/:idMainFrame', (req, res) => mainframeController.listaPorIdMainframeId(req, res));
 router.get('/:id', (req, res) => mainframeController.buscarPorId(req, res));
