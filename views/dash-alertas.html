@@ -20,18 +20,11 @@
         <main class="dashboard-alertas" id="dashboard-alertas">
             <header class="alertas-cabecalho">
                 <div><h1>Central de identificação de alertas</h1></div>
-                <p class="alertas-atualizacao">Atualizado em <time id="data-atualizacao">—</time></p>
+                <p class="alertas-atualizacao">Última detecção em <time id="data-atualizacao">—</time></p>
             </header>
             <p id="aviso-alertas" role="status"></p>
 
             <section class="alertas-filtros" aria-label="Filtros globais">
-                <!-- <div class="alertas-campo"><label for="filtro-periodo">Primeira detecção</label>
-                    <select id="filtro-periodo">
-                        <option value="24">Últimas 24 horas</option>
-                        <option value="168">Últimos 7 dias</option>
-                        <option value="720">Últimos 30 dias</option>
-                    </select>
-                </div> -->
                 <div class="alertas-campo"><label for="filtro-localizacao">Localização</label>
                     <select id="filtro-localizacao"><option value="">Todas as localizações</option></select>
                 </div>
@@ -43,7 +36,7 @@
             <section class="alertas-indicadores" aria-label="Indicadores de alertas" aria-live="polite">
                 <article class="alertas-indicador alertas-indicador-critico">
                     <span class="alertas-icone"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
-                    <div><h2>Alertas críticos ativos</h2><p class="alertas-valor" id="kpi-ativos">—</p></div>
+                    <div><h2>Alertas críticos</h2><p class="alertas-valor" id="kpi-ativos">—</p></div>
                 </article>
                 <article class="alertas-indicador">
                     <span class="alertas-icone"><i class="fa-solid fa-server" aria-hidden="true"></i></span>
@@ -59,16 +52,16 @@
                 </article>
             </section>
 
-            <section class="alertas-graficos" aria-label="Distribuição dos alertas ativos">
+            <section class="alertas-graficos" aria-label="Distribuição dos alertas">
                 <article class="alertas-grafico">
                     <h2>Mainframes prioritários</h2>
-                    <p>Alertas ativos por mainframe e gravidade</p>
-                    <div class="alertas-canvas"><canvas id="grafico-prioridade" role="img" aria-label="Alertas ativos por mainframe e gravidade"></canvas></div>
+                    <p>Alertas por mainframe e gravidade</p>
+                    <div class="alertas-canvas"><canvas id="grafico-prioridade" role="img" aria-label="Alertas por mainframe e gravidade"></canvas></div>
                 </article>
                 <article class="alertas-grafico">
                     <h2>Distribuição dos alertas</h2>
-                    <p>Alertas ativos por mainframe e componente</p>
-                    <p id="mapa-componentes-vazio" hidden>Nenhum mainframe com alertas ativos no recorte.</p>
+                    <p>Alertas por mainframe e componente</p>
+                    <p id="mapa-componentes-vazio" hidden>Nenhum mainframe com alertas no recorte.</p>
                     <div class="alertas-mapa-scroll" id="mapa-componentes">
                         <div class="alertas-canvas">
                             <canvas id="grafico-mapa" role="img" aria-label="Quantidade de alertas por mainframe e componente"></canvas>
@@ -76,9 +69,9 @@
                     </div>
                 </article>
                 <article class="alertas-grafico">
-                    <h2>Duração dos alertas ativos</h2>
-                    <p>Distribuição por tempo em aberto</p>
-                    <div class="alertas-canvas"><canvas id="grafico-tempo" role="img" aria-label="Quantidade de alertas por faixa de duração"></canvas></div>
+                    <h2>Duração dos alertas</h2>
+                    <p>Distribuição por tempo desde a detecção</p>
+                    <div class="alertas-canvas"><canvas id="grafico-tempo" role="img" aria-label="Quantidade de alertas por faixa de tempo desde a detecção"></canvas></div>
                 </article>
             </section>
 
@@ -89,7 +82,6 @@
                     <div class="alertas-filtro-tabela">
                         <label for="filtro-mainframe-tabela">Filtrar tabela por mainframe</label>
                         <select id="filtro-mainframe-tabela"><option value="">Todos</option></select>
-                        <button id="limpar-selecao" type="button" hidden>Limpar seleção</button>
                     </div>
                 </div>
                 <p id="recorte-tabela" role="status" hidden></p>
@@ -97,12 +89,13 @@
                     <table class="alertas-tabela">
                         <thead><tr>
                             <th scope="col">Mainframe</th><th scope="col">Componente</th>
-                            <th scope="col">Gravidade</th><th scope="col">Valor atual</th>
-                            <th scope="col">Limite</th><th scope="col">Duração</th><th scope="col">Localização</th>
+                            <th scope="col">Gravidade</th><th scope="col">Valor detectado</th>
+                            <th scope="col">Limite</th><th scope="col">Tempo desde a detecção</th><th scope="col">Localização</th>
                         </tr></thead>
                         <tbody id="corpo-alertas"></tbody>
                     </table>
                 </div>
+                <button id="carregar-mais-alertas" type="button" hidden>Carregar mais alertas</button>
             </section>
 
             <section class="alertas-historico" id="diagnostico" aria-labelledby="titulo-diagnostico" hidden>
@@ -115,11 +108,10 @@
                 <div class="alertas-diagnostico-conteudo">
                 <div class="alertas-diagnostico-detalhes">
                     <dl id="dados-diagnostico"></dl>
-                    <button id="confirmar-resolucao" type="button">Confirmar alerta resolvido</button>
                 </div>
                 <div class="alertas-historico-recente">
                 <h2>Histórico recente</h2>
-                <p>Utilização na última hora do resumo</p>
+                <p>Utilização na hora anterior ao alerta</p>
                 <p id="aviso-historico" role="status"></p>
                 <div class="alertas-canvas" id="painel-historico" hidden>
                     <canvas id="grafico-historico" role="img" aria-label="Utilização e limites ao longo do tempo"></canvas>
@@ -138,7 +130,6 @@
     <script src="/js/user-sidebar.js"></script>
     <script src="/js/editar-usuario.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
-    <script src="/js/dados-alertas.js"></script>
     <script src="/js/dash-alertas.js"></script>
 </body>
 </html>

@@ -1,9 +1,5 @@
 const ID_EMPRESA = sessionStorage.getItem("idEmpresa");
-const ID_MAINFRAME = window.location.href.split("id_mainframe=")[1];
-
-// Todas as abas leem os snapshots datados de componentes do Gold.
-// Cada item guardado tem o formato: { chave: "hostname|data hora", registro: {...} }
-const registrosEmCache = [];
+const ID_MAINFRAME = new URLSearchParams(window.location.search).get("id_mainframe");
 
 let nomeMainframe = document.querySelector("#nomeMainframe");
 let opcoesBotoesMonitoramento = document.querySelectorAll(".opcao-monitoramento");
@@ -12,13 +8,13 @@ let opcoesBotoesTempo = document.querySelectorAll(".opcao-tempo");
 let statusMainframe = document.querySelector("#statusMainframe");
 let tituloTabela = document.querySelector("#tituloTabela");
 let corpoTabela = document.querySelector("#corpoTabela");
-let legendaMomentos = document.querySelector("#legendaMomentos");
 
 let intervaloTempo = [];
 let periodoSelecionado = 0;
 let amostrasEmCache = null;
 let hostnameEmCache = null;
 let cacheAmostrasEm = 0;
+let requisicaoMonitoramento = 0;
 let grafico;
 let sessaoAtual = 0;
 let statusRisco = 0;
@@ -33,18 +29,14 @@ let dadosSwap = [];
 let dadosKpi = [];
 
 async function buscarMainframe() {
-  try {
-    let resposta = await api.get(
-      `/mainframe/idEmpresa/${ID_EMPRESA}/idMainFrame/${ID_MAINFRAME}`
-    );
-    let mainframe = resposta[0];
-
-    nomeMainframe.textContent = mainframe.hostname;
-
-    return mainframe;
-  } catch (erro) {
-    console.error(erro);
-  }
+  if (!ID_EMPRESA || !ID_MAINFRAME) throw new Error("Selecione um mainframe para monitorar.");
+  const resposta = await api.get(
+    `/mainframe/idEmpresa/${encodeURIComponent(ID_EMPRESA)}/idMainFrame/${encodeURIComponent(ID_MAINFRAME)}`
+  );
+  const mainframe = resposta?.[0];
+  if (!mainframe?.hostname) throw new Error("Mainframe não encontrado.");
+  nomeMainframe.textContent = mainframe.hostname;
+  return mainframe;
 }
 
 async function buscarParametrosMainframe() {
@@ -320,26 +312,13 @@ function renderizarTabela() {
 
     if (filtroStatus && temStatus && linha.status !== filtroStatus) continue;
 
-    if (filtroTempo) {
-      const minutos = Number(filtroTempo);
-      const partes = String(linha.hora_de_captura).split(":");
-      const hora = Number(partes[0]);
-      const minuto = Number(partes[1]);
-
-      if (Number.isFinite(hora) && Number.isFinite(minuto)) {
-        const dataLinha = new Date(agora);
-        dataLinha.setHours(hora, minuto, 0, 0);
-        if (dataLinha.getTime() > agora.getTime()) dataLinha.setDate(dataLinha.getDate() - 1);
-        const diffMin = (agora.getTime() - dataLinha.getTime()) / 60000;
-        if (diffMin > minutos) continue;
-      }
-    }
+    if (filtroTempo && (agora.getTime() - linha.instante) / 60000 > Number(filtroTempo)) continue;
 
     linhasFiltradas.push(linha);
   }
 
   linhasFiltradas.sort(function (a, b) {
-    return String(b.hora_de_captura).localeCompare(String(a.hora_de_captura));
+    return b.instante - a.instante;
   });
 
   let htmlTabela = "";
@@ -408,167 +387,12 @@ function formatarRedeEmMiB(valorTb) {
   return mib === null ? '—' : mib.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
 }
 
-function partesMinuto(minuto) {
-  const ano = minuto.getFullYear();
-  const mes = String(minuto.getMonth() + 1).padStart(2, "0");
-  const dia = String(minuto.getDate()).padStart(2, "0");
-  const hora = String(minuto.getHours()).padStart(2, "0");
-  const min = String(minuto.getMinutes()).padStart(2, "0");
-  return { data: `${ano}-${mes}-${dia}`, hora: `${hora}-${min}` };
-}
-
-function nomeArquivoComponentes(minuto) {
-  const partes = partesMinuto(minuto);
-  return "componentes_" + partes.data + "_" + partes.hora + ".json";
-}
-
-function chaveRegistro(hostname, minuto) {
-  const partes = partesMinuto(minuto);
-  return hostname + "|" + partes.data + " " + partes.hora.replace("-", ":");
-}
-
-function buscarRegistroNoCache(chave) {
-  for (let i = 0; i < registrosEmCache.length; i++) {
-    if (registrosEmCache[i].chave === chave) return registrosEmCache[i].registro;
-  }
-  return null;
-}
-
-function guardarRegistroNoCache(chave, registro) {
-  registrosEmCache.push({ chave: chave, registro: registro });
-}
-
-async function carregarRegistros(hostname) {
-  const agora = new Date();
-  const minutoInicial = new Date(agora);
-  minutoInicial.setMinutes(0, 0, 0);
-
-  const minutos = [];
-  let minuto = new Date(minutoInicial);
-  while (minuto <= agora) {
-    minutos.push(new Date(minuto));
-    minuto = new Date(minuto.getTime() + 60000);
-  }
-
-  for (let i = 0; i < minutos.length; i++) {
-    const chave = chaveRegistro(hostname, minutos[i]);
-    if (buscarRegistroNoCache(chave) !== null) continue;
-
-    const arquivo = nomeArquivoComponentes(minutos[i]);
-    try {
-      const registro = await api.get(
-        "/gold/empresa/" + ID_EMPRESA + "/" + encodeURIComponent(hostname) + "/monitoramento/" + arquivo
-      );
-      guardarRegistroNoCache(chave, registro);
-    } catch (erro) {
-      // O snapshot do minuto ainda não foi publicado no Gold.
-    }
-  }
-
-  const registros = [];
-  for (let i = 0; i < minutos.length; i++) {
-    const registro = buscarRegistroNoCache(chaveRegistro(hostname, minutos[i]));
-    if (registro !== null) registros.push(registro);
-  }
-
-  return registros;
-}
-
 function mibParaTb(valor) {
   return Number.isFinite(valor) ? valor * (1024 ** 2) / (1000 ** 4) : null;
 }
 
-function montarHistoricoRegistros(registros) {
-  const resultado = criarHistoricoVazio();
-
-  for (let i = 0; i < registros.length; i++) {
-    const registro = registros[i];
-    const valores = registro.valores || {};
-    const tx = mibParaTb(valores.enviados_mib);
-    const rx = mibParaTb(valores.recebidos_mib);
-    const dado = {
-      hora_de_captura: String(registro.atualizado_em || "").slice(11, 16),
-      porcentagem_cpu: numeroOuNulo(valores.cpu),
-      porcentagem_ram: numeroOuNulo(valores.ram),
-      porcentagem_disco: numeroOuNulo(valores.disco),
-      media_swap_porcentagem: numeroOuNulo(valores.swap),
-      media_trafego_rede: tx === null || rx === null ? null : tx + rx,
-      dados_enviados_medio: tx,
-      dados_recebidos_medio: rx,
-      media_cpu_porcentagem: numeroOuNulo(valores.cpu),
-      media_cpu_frequencia: numeroOuNulo(valores.frequencia_ghz),
-      media_ram_porcentagem: numeroOuNulo(valores.ram),
-      media_ram_disponivel: numeroOuNulo(valores.ram_livre_gib),
-      media_disco_porcentagem: numeroOuNulo(valores.disco),
-      media_disco_disponivel: numeroOuNulo(valores.disco_livre_gib),
-      media_qtd_requisicao_escrita: numeroOuNulo(valores.escritas_acumuladas),
-      media_qtd_requisicao_leitura: numeroOuNulo(valores.leituras_acumuladas),
-      media_dados_enviados: tx,
-      media_dados_recebidos: rx,
-      media_dados_perdidos: numeroOuNulo(valores.erros_recebimento),
-      media_sockets_tw: numeroOuNulo(valores.sockets_time_wait),
-    };
-    adicionarAoHistorico(resultado, dado);
-  }
-  completarHistorico(resultado, rotulosDoPeriodo());
-  return resultado;
-}
-
-// Os períodos usam o dia do usuário: hora atual, dia atual e semana atual.
 const NOMES_DIAS_SEMANA = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
 
-// Momentos destacados no gráfico apenas em 24h e 7 dias.
-const MOMENTOS_DESTACADOS = [
-  { periodo: 1, maisUtilizado: "12h", menosUtilizado: "03h" },
-  { periodo: 2, maisUtilizado: "Terça", menosUtilizado: "Sexta" },
-];
-const COR_MOMENTO_MAIS_UTILIZADO = "rgba(245, 158, 11, 0.18)";
-const COR_MOMENTO_MENOS_UTILIZADO = "rgba(100, 116, 139, 0.16)";
-const LARGURA_LINHA_MOMENTO = 10;
-
-function obterDestaqueMomento() {
-  for (let i = 0; i < MOMENTOS_DESTACADOS.length; i++) {
-    if (MOMENTOS_DESTACADOS[i].periodo === periodoSelecionado) {
-      return MOMENTOS_DESTACADOS[i];
-    }
-  }
-
-  return null;
-}
-
-// Desenha as faixas verticais antes das linhas de dados, para ficarem ao fundo.
-const pluginMomentosDestacados = {
-  id: "momentosDestacados",
-  beforeDatasetsDraw(graficoAtual) {
-    const destaque = obterDestaqueMomento();
-    if (!destaque) return;
-
-    const ctx = graficoAtual.ctx;
-    const chartArea = graficoAtual.chartArea;
-    const scales = graficoAtual.scales;
-    const linhas = [
-      { rotulo: destaque.maisUtilizado, cor: COR_MOMENTO_MAIS_UTILIZADO },
-      { rotulo: destaque.menosUtilizado, cor: COR_MOMENTO_MENOS_UTILIZADO },
-    ];
-
-    for (let i = 0; i < linhas.length; i++) {
-      const linha = linhas[i];
-      const indice = graficoAtual.data.labels.indexOf(linha.rotulo);
-      if (indice === -1) continue;
-
-      const x = scales.x.getPixelForTick(indice);
-      ctx.save();
-      ctx.fillStyle = linha.cor;
-      ctx.fillRect(
-        x - LARGURA_LINHA_MOMENTO / 2,
-        chartArea.top,
-        LARGURA_LINHA_MOMENTO,
-        chartArea.bottom - chartArea.top
-      );
-      ctx.restore();
-    }
-  },
-};
 const CAMPOS_HISTORICO = [
   "porcentagem_cpu", "porcentagem_ram", "porcentagem_disco", "media_swap_porcentagem",
   "media_trafego_rede", "dados_enviados_medio", "dados_recebidos_medio",
@@ -581,48 +405,6 @@ const CAMPOS_REDE_TB = [
   "media_trafego_rede", "dados_enviados_medio", "dados_recebidos_medio",
   "media_dados_enviados", "media_dados_recebidos",
 ];
-
-function partesData(data) {
-  const ano = data.getFullYear();
-  const mes = String(data.getMonth() + 1).padStart(2, "0");
-  const dia = String(data.getDate()).padStart(2, "0");
-  return `${ano}-${mes}-${dia}`;
-}
-
-function inicioDoPeriodo() {
-  const agora = new Date();
-  const diaSemana = agora.getDay();
-  const diasAtras = diaSemana === 0 ? 6 : diaSemana - 1;
-  const segunda = new Date(agora);
-  segunda.setDate(segunda.getDate() - diasAtras);
-
-  if (periodoSelecionado === 1) return partesData(agora);
-  return partesData(segunda);
-}
-
-function diaDaSemana(horario) {
-  const partes = horario.slice(0, 10).split("-");
-  const ano = Number(partes[0]);
-  const mes = Number(partes[1]);
-  const dia = Number(partes[2]);
-  return new Date(ano, mes - 1, dia).getDay();
-}
-
-function rotulosDoPeriodo() {
-  const rotulos = [];
-  if (periodoSelecionado === 0) {
-    for (let minuto = 5; minuto <= 60; minuto += 5) {
-      rotulos.push(String(minuto).padStart(2, "0") + "min");
-    }
-  } else if (periodoSelecionado === 1) {
-    for (let hora = 0; hora < 24; hora++) {
-      rotulos.push(String(hora).padStart(2, "0") + "h");
-    }
-  } else {
-    for (let i = 0; i < NOMES_DIAS_SEMANA.length; i++) rotulos.push(NOMES_DIAS_SEMANA[i]);
-  }
-  return rotulos;
-}
 
 function rotuloDoDado(dado) {
   return String(dado.hora_de_captura || "");
@@ -643,8 +425,6 @@ function copiarArray(array) {
 }
 
 function completarHistorico(resultado, rotulos) {
-  if (periodoSelecionado === 0) return;
-
   const originais = {};
   for (let i = 0; i < CAMPOS_HISTORICO_GRAFICO.length; i++) {
     const campo = CAMPOS_HISTORICO_GRAFICO[i];
@@ -682,7 +462,7 @@ function converterAmostra(amostra) {
   const tx = mibParaTb(amostra.enviados_mib);
   const rx = mibParaTb(amostra.recebidos_mib);
   return {
-    hora_de_captura: String(amostra.horario || "").slice(11, 16),
+    instante: Date.parse(amostra.horario),
     porcentagem_cpu: numeroOuNulo(amostra.cpu),
     porcentagem_ram: numeroOuNulo(amostra.ram),
     porcentagem_disco: numeroOuNulo(amostra.disco),
@@ -706,7 +486,8 @@ function converterAmostra(amostra) {
 }
 
 function mediarRegistros(registros, hora) {
-  const dado = { hora_de_captura: hora };
+  const dado = { hora_de_captura: hora, instante: registros[0].instante };
+  for (const registro of registros) dado.instante = Math.max(dado.instante, registro.instante);
 
   for (let i = 0; i < CAMPOS_HISTORICO.length; i++) {
     const campo = CAMPOS_HISTORICO[i];
@@ -735,7 +516,7 @@ async function carregarAmostrasHistorico(hostname) {
   if (
     amostrasEmCache &&
     hostnameEmCache === hostname &&
-    Date.now() - cacheAmostrasEm < 300000
+    Date.now() - cacheAmostrasEm < 45000
   ) {
     return amostrasEmCache;
   }
@@ -743,11 +524,14 @@ async function carregarAmostrasHistorico(hostname) {
   const historico = await api.get(
     `/gold/empresa/${ID_EMPRESA}/${encodeURIComponent(hostname)}/monitoramento/historico.json`
   );
-  if (!historico || !Array.isArray(historico.colunas) || !Array.isArray(historico.amostras)) return [];
+  if (!Array.isArray(historico?.colunas) || !historico.colunas.includes("horario") || !Array.isArray(historico.amostras)) {
+    throw new Error("O histórico de monitoramento no Gold está em formato inválido.");
+  }
 
   const amostras = [];
   for (let i = 0; i < historico.amostras.length; i++) {
     const linha = historico.amostras[i];
+    if (!Array.isArray(linha)) continue;
     const amostra = {};
     for (let j = 0; j < historico.colunas.length; j++) {
       amostra[historico.colunas[j]] = linha[j];
@@ -761,98 +545,51 @@ async function carregarAmostrasHistorico(hostname) {
   return amostrasEmCache;
 }
 
-function filtrarPorPeriodo(amostras) {
-  const inicio = inicioDoPeriodo();
-  const filtradas = [];
+const FORMATADOR_HORARIO = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+});
+const DIFERENCA_BRASILIA_UTC = 3 * 3600000;
 
-  for (let i = 0; i < amostras.length; i++) {
-    const data = String(amostras[i].horario || "").slice(0, 10);
-    if (data >= inicio) filtradas.push(amostras[i]);
-  }
-
-  return filtradas;
-}
-
-function montarHistoricoAmostras(amostras) {
+async function carregarHistoricoPorPeriodo(hostname, periodo, agora = Date.now()) {
+  const amostras = await carregarAmostrasHistorico(hostname);
   const resultado = criarHistoricoVazio();
+  const unidade = [60000, 3600000, 86400000][periodo];
+  const quantidade = [60, 24, 7][periodo];
+  // Usa a hora de Brasília como referência para as viradas do dia do histórico.
+  const inicioUnidade = periodo === 2
+    ? Math.floor((agora - DIFERENCA_BRASILIA_UTC) / unidade) * unidade + DIFERENCA_BRASILIA_UTC
+    : Math.floor(agora / unidade) * unidade;
+  const inicio = inicioUnidade - (quantidade - 1) * unidade;
+  const grupos = Array.from({ length: quantidade }, () => []);
 
-  if (periodoSelecionado === 0) {
-    for (let i = 0; i < amostras.length; i++) {
-      adicionarAoHistorico(resultado, converterAmostra(amostras[i]));
-    }
-    completarHistorico(resultado, rotulosDoPeriodo());
-    return resultado;
+  for (const amostra of amostras) {
+    const horario = Date.parse(amostra.horario);
+    if (!Number.isFinite(horario) || horario < inicio || horario > agora) continue;
+    grupos[Math.floor((horario - inicio) / unidade)].push(converterAmostra(amostra));
   }
 
-  const grupos = [];
-  for (let i = 0; i < amostras.length; i++) {
-    const horario = String(amostras[i].horario || "");
-    const chave = periodoSelecionado === 1 ? horario.slice(0, 13) : diaDaSemana(horario);
-
-    let grupo = null;
-    for (let j = 0; j < grupos.length; j++) {
-      if (grupos[j].chave === chave) {
-        grupo = grupos[j];
-        break;
-      }
-    }
-
-    if (grupo === null) {
-      grupo = { chave: chave, registros: [] };
-      grupos.push(grupo);
-    }
-
-    grupo.registros.push(converterAmostra(amostras[i]));
-  }
-
-  if (periodoSelecionado === 2) {
-    grupos.sort(function (a, b) {
-      return a.chave - b.chave;
-    });
-  }
-
+  const rotulos = [];
   for (let i = 0; i < grupos.length; i++) {
-    const grupo = grupos[i];
-    let hora = NOMES_DIAS_SEMANA[grupo.chave];
-    if (periodoSelecionado === 1) {
-      hora = String(grupo.chave).slice(11, 13) + "h";
-    }
-    adicionarAoHistorico(resultado, mediarRegistros(grupo.registros, hora));
+    const data = new Date(inicio + i * unidade);
+    let rotulo = FORMATADOR_HORARIO.format(data);
+    if (periodo === 1) rotulo = rotulo.slice(0, 2) + "h";
+    if (periodo === 2) rotulo = NOMES_DIAS_SEMANA[data.getUTCDay()];
+    rotulos.push(rotulo);
+    if (grupos[i].length > 0) adicionarAoHistorico(resultado, mediarRegistros(grupos[i], rotulo));
   }
 
-  completarHistorico(resultado, rotulosDoPeriodo());
+  completarHistorico(resultado, rotulos);
   return resultado;
 }
 
-async function carregarHistoricoPorPeriodo(hostname) {
-  if (periodoSelecionado === 0) {
-    return montarHistoricoRegistros(await carregarRegistros(hostname));
-  }
-
-  const amostras = await carregarAmostrasHistorico(hostname);
-  return montarHistoricoAmostras(filtrarPorPeriodo(amostras));
-}
-
-function atualizarLegendaMomentos() {
-  const destaque = obterDestaqueMomento();
-
-  if (!destaque) {
-    legendaMomentos.style.display = "none";
-    legendaMomentos.innerHTML = "";
-    return;
-  }
-
-  legendaMomentos.style.display = "flex";
-  legendaMomentos.innerHTML = `
-    <span class="item-legenda">
-      <span class="cor-legenda cor-mais-utilizado"></span>
-      Mais utilizado (${destaque.maisUtilizado})
-    </span>
-    <span class="item-legenda">
-      <span class="cor-legenda cor-menos-utilizado"></span>
-      Menos utilizado (${destaque.menosUtilizado})
-    </span>
-  `;
+function exibirMonitoramentoIndisponivel(mensagem) {
+  sessaoKpis.textContent = mensagem;
+  statusMainframe.textContent = "";
+  linhasTabela = [];
+  corpoTabela.textContent = "";
+  grafico.data.labels = [];
+  for (const serie of grafico.data.datasets) serie.data = [];
+  grafico.update();
 }
 
 function trocarTempo(indice) {
@@ -867,14 +604,7 @@ function trocarTempo(indice) {
 
   opcoesBotoesTempo[indice].classList.add("opcao-tempo-selecionada");
   periodoSelecionado = indice;
-  intervaloTempo = rotulosDoPeriodo();
-  atualizarLegendaMomentos();
-
-  if (grafico) {
-    grafico.data.labels = intervaloTempo;
-    grafico.update();
-    trocarMonitoramento(sessaoAtual);
-  }
+  if (grafico) trocarMonitoramento(sessaoAtual);
 }
 
 async function trocarMonitoramento(indice) {
@@ -902,27 +632,27 @@ async function trocarMonitoramento(indice) {
     "opcao-monitoramento-selecionada"
   );
 
-  const mainframe = await buscarMainframe();
-  if (!mainframe) return;
-
-  const hostname = mainframe.hostname;
-  verificarAlerta(hostname);
+  const requisicao = ++requisicaoMonitoramento;
   const periodo = periodoSelecionado;
   let historico;
   let mainframeDetalhado;
 
   try {
-    historico = await carregarHistoricoPorPeriodo(hostname);
-    if (periodo !== periodoSelecionado) return;
-    mainframeDetalhado = await buscarParametrosMainframe();
+    const mainframe = await buscarMainframe();
+    if (requisicao !== requisicaoMonitoramento) return;
+    verificarAlerta(mainframe.hostname);
+    [historico, mainframeDetalhado] = await Promise.all([
+      carregarHistoricoPorPeriodo(mainframe.hostname, periodo),
+      buscarParametrosMainframe(),
+    ]);
   } catch (erro) {
-    if (sessaoAtual === indice) sessaoKpis.textContent = erro.message;
+    if (requisicao === requisicaoMonitoramento) exibirMonitoramentoIndisponivel(erro.message);
     return;
   }
 
-  if (sessaoAtual !== indice) return;
+  if (requisicao !== requisicaoMonitoramento) return;
   if (historico.dados.length === 0) {
-    sessaoKpis.textContent = "Sem amostras de monitoramento disponíveis.";
+    exibirMonitoramentoIndisponivel("Sem amostras de monitoramento para o período selecionado.");
     return;
   }
 
@@ -1040,7 +770,7 @@ async function trocarMonitoramento(indice) {
         const dado = historico.dados[i];
         const statusLinha = obterStatusLinhaGeral(dado, parametros);
         linhasTabela.push({
-          hora_de_captura: dado.hora_de_captura,
+          instante: dado.instante,
           status: statusLinha,
           html: `
                 <tr>
@@ -1165,7 +895,7 @@ async function trocarMonitoramento(indice) {
         const dado = historico.dados[i];
         const statusLinha = obterStatusLinhaGeral(dado, parametros);
         linhasTabela.push({
-          hora_de_captura: dado.hora_de_captura,
+          instante: dado.instante,
           status: statusLinha,
           html: `
                 <tr>
@@ -1272,7 +1002,7 @@ async function trocarMonitoramento(indice) {
         const dado = historico.dados[i];
         const statusLinha = obterStatusLinhaGeral(dado, parametros);
         linhasTabela.push({
-          hora_de_captura: dado.hora_de_captura,
+          instante: dado.instante,
           status: statusLinha,
           html: `
                 <tr>
@@ -1368,7 +1098,7 @@ async function trocarMonitoramento(indice) {
         const dado = historico.dados[i];
         const statusLinha = obterStatusLinhaGeral(dado, parametros);
         linhasTabela.push({
-          hora_de_captura: dado.hora_de_captura,
+          instante: dado.instante,
           status: statusLinha,
           html: `
                 <tr>
@@ -1479,7 +1209,7 @@ async function trocarMonitoramento(indice) {
         const dado = historico.dados[i];
         const statusLinha = obterStatusLinhaGeral(dado, parametros);
         linhasTabela.push({
-          hora_de_captura: dado.hora_de_captura,
+          instante: dado.instante,
           status: statusLinha,
           html: `
                 <tr>
@@ -1618,7 +1348,10 @@ function configurarBotaoRelatorio() {
 async function inicializarPagina() {
   configurarBotaoRelatorio();
 
-  Chart.register(pluginMomentosDestacados);
+  if (typeof Chart !== "function") {
+    sessaoKpis.textContent = "Não foi possível carregar a biblioteca dos gráficos.";
+    return;
+  }
 
   const ctx = document.getElementById("grafico").getContext("2d");
 
