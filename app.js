@@ -8,8 +8,7 @@ import routesAuth from './src/routes/authRoutes.js';
 import routesCargo from './src/routes/cargo.js';
 import routesGold from './src/routes/gold.js';
 import routesProcessos from './src/routes/processoRoutes.js';
-import routesBilling from './src/routes/billing.js';
-import routesAlerta from './src/routes/alerta.js';
+import routesCorrelacao from './src/routes/correlacaoRoutes.js';
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -36,16 +35,7 @@ app.use('/api/autenticacao', routesAuth);
 app.use('/api/cargo', routesCargo);
 app.use('/api/gold', routesGold);
 app.use('/api/processos', routesProcessos);
-app.use('/api/billing', routesBilling);
-app.use('/api/alerta', routesAlerta);
-
-app.get('/api/config/relatorio', (_req, res) => {
-    const url = process.env.URL_LAMBDA_RELATORIO?.trim();
-    if (!url) {
-        return res.status(503).json({ erro: 'A URL da Lambda de relatórios ainda não foi configurada.' });
-    }
-    return res.json({ url });
-});
+app.use('/api/correlacao', routesCorrelacao);
 
 app.listen(port, () => {
     console.log(`
@@ -62,3 +52,4 @@ app.listen(port, () => {
         Servidor rodando em http://localhost:${port}
         `);
 });
+
