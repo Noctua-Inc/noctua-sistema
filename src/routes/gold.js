@@ -1,5 +1,6 @@
 import express from 'express';
 import GoldController from '../controller/goldController.js';
+import { listarIdsFinalizados } from '../model/alertaModel.js';
 import goldService from '../service/goldService.js';
 
 const router = express.Router();
@@ -12,7 +13,13 @@ router.get('/empresa/:idEmpresa/alertas/resumo.json', (req, res) =>
     goldController.carregar(req, res, empresa => goldService.lerJson(empresa, 'alertas/resumo.json')));
 
 router.get('/empresa/:idEmpresa/alertas.json', (req, res) =>
-    goldController.carregar(req, res, goldService.lerAlertas));
+    goldController.carregar(req, res, async empresa => {
+        const dados = await goldService.lerAlertas(empresa);
+        if (!Array.isArray(dados?.alertas)) return dados;
+
+        const idsFinalizados = new Set(await listarIdsFinalizados(req.params.idEmpresa));
+        return { ...dados, alertas: dados.alertas.filter(alerta => !idsFinalizados.has(alerta.id_alerta)) };
+    }));
 
 router.get('/empresa/:idEmpresa/:prefixoMainframe/previsoes.json', (req, res) =>
     goldController.carregar(req, res, empresa => goldService.lerJson(empresa, `${req.params.prefixoMainframe}/previsoes.json`)));

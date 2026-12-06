@@ -8,6 +8,15 @@ CREATE TABLE empresa (
     dominio VARCHAR(60) NOT NULL UNIQUE
 );
 
+CREATE TABLE alerta_finalizado (
+    id_empresa INT NOT NULL,
+    id_alerta VARCHAR(200) NOT NULL,
+    fechado_por INT NULL,
+    data_fechamento DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id_empresa, id_alerta),
+    FOREIGN KEY (id_empresa) REFERENCES empresa (id_empresa)
+);
+
 CREATE TABLE permissao (
 	id_permissao INT PRIMARY KEY AUTO_INCREMENT,
     nome VARCHAR(100) NOT NULL UNIQUE

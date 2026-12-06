@@ -21,7 +21,6 @@ function login(event) {
 
             if ((data.mensagem).includes('sucesso')) {
 
-                console.log("Dados recebidos:", data);
                 console.log("ID usuário:", data.usuario.id_usuario);
                 console.log("ID empresa:", data.usuario.empresa);
 

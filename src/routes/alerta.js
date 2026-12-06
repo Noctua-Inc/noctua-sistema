@@ -1,9 +1,9 @@
 import express from 'express';
-import AlertaController from '../controller/alertaController.js';
+import { fechar, verificar } from '../controller/alertaController.js';
 
 const router = express.Router();
-const alertaController = new AlertaController();
 
-router.post('/verificar', (req, res) => alertaController.verificar(req, res));
+router.post('/verificar', verificar);
+router.post('/fechar', fechar);
 
 export default router;

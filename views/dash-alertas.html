@@ -20,18 +20,19 @@
         <main class="dashboard-alertas" id="dashboard-alertas">
             <header class="alertas-cabecalho">
                 <div><h1>Central de identificação de alertas</h1></div>
-                <p class="alertas-atualizacao">Última detecção em <time id="data-atualizacao">—</time></p>
+
+                <div class="alertas-cabecalho-acoes">
+                    <section class="alertas-filtros" aria-label="Filtros globais">
+                        <div class="alertas-campo"><label for="filtro-mainframe">Mainframe</label>
+                            <select id="filtro-mainframe"><option value="">Todos os mainframes</option></select>
+                        </div>
+                    </section>
+                    <p class="alertas-atualizacao">Última detecção em <time id="data-atualizacao">—</time></p>
+                </div>
             </header>
             <p id="aviso-alertas" role="status"></p>
 
-            <section class="alertas-filtros" aria-label="Filtros globais">
-                <div class="alertas-campo"><label for="filtro-localizacao">Localização</label>
-                    <select id="filtro-localizacao"><option value="">Todas as localizações</option></select>
-                </div>
-                <div class="alertas-campo"><label for="filtro-mainframe">Mainframe</label>
-                    <select id="filtro-mainframe"><option value="">Todos os mainframes</option></select>
-                </div>
-            </section>
+            
 
             <section class="alertas-indicadores" aria-label="Indicadores de alertas" aria-live="polite">
                 <article class="alertas-indicador alertas-indicador-critico">
@@ -77,20 +78,18 @@
 
             <div class="alertas-area-diagnostico">
             <section class="alertas-historico" aria-labelledby="titulo-lista">
-                <div class="alertas-historico-cabecalho">
-                    <h2 id="titulo-lista">Alertas identificados</h2>
-                    <div class="alertas-filtro-tabela">
-                        <label for="filtro-mainframe-tabela">Filtrar tabela por mainframe</label>
-                        <select id="filtro-mainframe-tabela"><option value="">Todos</option></select>
-                    </div>
-                </div>
+                <h2 id="titulo-lista">Alertas identificados</h2>
                 <p id="recorte-tabela" role="status" hidden></p>
                 <div class="alertas-tabela-scroll" tabindex="0" role="region" aria-labelledby="titulo-lista">
                     <table class="alertas-tabela">
                         <thead><tr>
-                            <th scope="col">Mainframe</th><th scope="col">Componente</th>
-                            <th scope="col">Gravidade</th><th scope="col">Valor detectado</th>
-                            <th scope="col">Limite</th><th scope="col">Tempo desde a detecção</th><th scope="col">Localização</th>
+                            <th scope="col">Mainframe</th>
+                            <th scope="col">Componente</th>
+                            <th scope="col">Gravidade</th>
+                            <th scope="col">Valor detectado</th>
+                            <th scope="col">Limite</th>
+                            <th scope="col">Tempo desde a detecção</th>
+                            <th scope="col">Ação</th>
                         </tr></thead>
                         <tbody id="corpo-alertas"></tbody>
                     </table>
@@ -107,11 +106,24 @@
                 </header>
                 <div class="alertas-diagnostico-conteudo">
                 <div class="alertas-diagnostico-detalhes">
-                    <dl id="dados-diagnostico"></dl>
+                    <dl id="dados-diagnostico">
+                        <div>
+                            <dt><i class="fa-solid fa-gauge" aria-hidden="true"></i>Valor atual</dt>
+                            <dd id="diagnostico-valor"></dd>
+                        </div>
+                        <div>
+                            <dt><i class="fa-solid fa-sliders" aria-hidden="true"></i>Limite</dt>
+                            <dd id="diagnostico-limite"></dd>
+                        </div>
+                        <div>
+                            <dt><i class="fa-regular fa-calendar" aria-hidden="true"></i>Primeira detecção</dt>
+                            <dd><time id="diagnostico-deteccao"></time><small id="diagnostico-duracao"></small></dd>
+                        </div>
+                    </dl>
                 </div>
                 <div class="alertas-historico-recente">
                 <h2>Histórico recente</h2>
-                <p>Utilização na hora anterior ao alerta</p>
+                <p>Medições antes e depois do alerta</p>
                 <p id="aviso-historico" role="status"></p>
                 <div class="alertas-canvas" id="painel-historico" hidden>
                     <canvas id="grafico-historico" role="img" aria-label="Utilização e limites ao longo do tempo"></canvas>

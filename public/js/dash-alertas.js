@@ -1,24 +1,68 @@
 const idEmpresa = sessionStorage.getItem('idEmpresa');
 
-let DADOS_ALERTAS = [];
-let alertasDaEmpresa = [];
-let mainframesDaEmpresa = [];
-let requisicaoDiagnostico = 0;
-const TAMANHO_PAGINA_ALERTAS = 100;
-let limiteTabela = TAMANHO_PAGINA_ALERTAS;
-const filtroMainframe = document.getElementById("filtro-mainframe");
-const filtroLocalizacao = document.getElementById("filtro-localizacao");
-const filtroTabela = document.getElementById("filtro-mainframe-tabela");
-const mostrarMais = document.getElementById("carregar-mais-alertas");
-const avisoAlertas = document.getElementById("aviso-alertas");
-const formatarHora = new Intl.DateTimeFormat("pt-BR", {
-    timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit",
-});
+const DADOS_ALERTAS = [
+    
+    // { "id_alerta": "1/1/são_paulo_tech_school/02-silver/Naleto/Naleto_2026-11-30_19-53.csv#1-CPU-2", "id": 1, "hostname": "Naleto", "componente": "CPU", "valor": 89.3, "limite_min": 0.0, "limite_max": 85.0, "data_hora": "2026-11-30T19:53:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "MODERADA" },
+    // { "id_alerta": "1/2/são_paulo_tech_school/02-silver/MF-TECH-002/MF-TECH-002_2026-11-30_19-50.csv#2-RAM-3", "id": 2, "hostname": "MF-TECH-002", "componente": "RAM", "valor": 91.2, "limite_min": 10.0, "limite_max": 90.0, "data_hora": "2026-11-30T19:50:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "MODERADA" },
+    // { "id_alerta": "1/5/são_paulo_tech_school/02-silver/MF-TECH-005/MF-TECH-005_2026-11-30_19-47.csv#1-CPU-4", "id": 5, "hostname": "MF-TECH-005", "componente": "CPU", "valor": 91.4, "limite_min": 0.0, "limite_max": 85.0, "data_hora": "2026-11-30T19:47:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "ALTA" },
+    // { "id_alerta": "1/1/são_paulo_tech_school/02-silver/Naleto/Naleto_2026-11-30_19-46.csv#1-CPU-5", "id": 1, "hostname": "Naleto", "componente": "CPU", "valor": 88.6, "limite_min": 0.0, "limite_max": 85.0, "data_hora": "2026-11-30T19:46:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "MODERADA" },
+    // { "id_alerta": "1/5/são_paulo_tech_school/02-silver/MF-TECH-005/MF-TECH-005_2026-11-30_19-41.csv#1-CPU-6", "id": 5, "hostname": "MF-TECH-005", "componente": "CPU", "valor": 88.1, "limite_min": 0.0, "limite_max": 85.0, "data_hora": "2026-11-30T19:41:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "MODERADA" },
+    // { "id_alerta": "1/5/são_paulo_tech_school/02-silver/MF-TECH-005/MF-TECH-005_2026-11-30_19-40.csv#4-SWAP-7", "id": 5, "hostname": "MF-TECH-005", "componente": "SWAP", "valor": 83.6, "limite_min": 0.0, "limite_max": 70.0, "data_hora": "2026-11-30T19:40:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "CRITICA" },
+    // { "id_alerta": "1/3/são_paulo_tech_school/02-silver/MF-TECH-003/MF-TECH-003_2026-11-30_19-37.csv#1-CPU-8", "id": 3, "hostname": "MF-TECH-003", "componente": "CPU", "valor": 95.5, "limite_min": 0.0, "limite_max": 85.0, "data_hora": "2026-11-30T19:37:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "CRITICA" },
+    // { "id_alerta": "1/3/são_paulo_tech_school/02-silver/MF-TECH-003/MF-TECH-003_2026-11-30_19-34.csv#3-DISCO-9", "id": 3, "hostname": "MF-TECH-003", "componente": "DISCO", "valor": 1.1, "limite_min": 5.0, "limite_max": 80.0, "data_hora": "2026-11-30T19:34:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "MODERADA" },
+    // { "id_alerta": "1/3/são_paulo_tech_school/02-silver/MF-TECH-003/MF-TECH-003_2026-11-30_19-31.csv#1-CPU-10", "id": 3, "hostname": "MF-TECH-003", "componente": "CPU", "valor": 90.8, "limite_min": 0.0, "limite_max": 85.0, "data_hora": "2026-11-30T19:31:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "ALTA" },
+    // { "id_alerta": "1/3/são_paulo_tech_school/02-silver/MF-TECH-003/MF-TECH-003_2026-11-30_19-26.csv#3-DISCO-11", "id": 3, "hostname": "MF-TECH-003", "componente": "DISCO", "valor": 85.4, "limite_min": 5.0, "limite_max": 80.0, "data_hora": "2026-11-30T19:26:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "ALTA" },
+    // { "id_alerta": "1/1/são_paulo_tech_school/02-silver/Naleto/Naleto_2026-11-30_19-23.csv#4-SWAP-12", "id": 1, "hostname": "Naleto", "componente": "SWAP", "valor": 73.9, "limite_min": 0.0, "limite_max": 70.0, "data_hora": "2026-11-30T19:23:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "MODERADA" },
+    // { "id_alerta": "1/4/são_paulo_tech_school/02-silver/MF-TECH-004/MF-TECH-004_2026-11-30_19-20.csv#1-CPU-13", "id": 4, "hostname": "MF-TECH-004", "componente": "CPU", "valor": 89.5, "limite_min": 0.0, "limite_max": 85.0, "data_hora": "2026-11-30T19:20:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "MODERADA" },
+    // { "id_alerta": "1/5/são_paulo_tech_school/02-silver/MF-TECH-005/MF-TECH-005_2026-11-30_19-17.csv#3-DISCO-14", "id": 5, "hostname": "MF-TECH-005", "componente": "DISCO", "valor": 84.0, "limite_min": 5.0, "limite_max": 80.0, "data_hora": "2026-11-30T19:17:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "MODERADA" },
+    // { "id_alerta": "1/1/são_paulo_tech_school/02-silver/Naleto/Naleto_2026-11-30_19-14.csv#1-CPU-15", "id": 1, "hostname": "Naleto", "componente": "CPU", "valor": 88.6, "limite_min": 0.0, "limite_max": 85.0, "data_hora": "2026-11-30T19:14:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "MODERADA" },
+    // { "id_alerta": "1/3/são_paulo_tech_school/02-silver/MF-TECH-003/MF-TECH-003_2026-11-30_19-13.csv#1-CPU-16", "id": 3, "hostname": "MF-TECH-003", "componente": "CPU", "valor": 98.0, "limite_min": 0.0, "limite_max": 85.0, "data_hora": "2026-11-30T19:13:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "CRITICA" },
+    // { "id_alerta": "1/4/são_paulo_tech_school/02-silver/MF-TECH-004/MF-TECH-004_2026-11-30_19-09.csv#3-DISCO-17", "id": 4, "hostname": "MF-TECH-004", "componente": "DISCO", "valor": 92.8, "limite_min": 5.0, "limite_max": 80.0, "data_hora": "2026-11-30T19:09:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "CRITICA" },
+    // { "id_alerta": "1/3/são_paulo_tech_school/02-silver/MF-TECH-003/MF-TECH-003_2026-11-30_19-06.csv#2-RAM-18", "id": 3, "hostname": "MF-TECH-003", "componente": "RAM", "valor": 93.7, "limite_min": 10.0, "limite_max": 90.0, "data_hora": "2026-11-30T19:06:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "MODERADA" },
+    // { "id_alerta": "1/3/são_paulo_tech_school/02-silver/MF-TECH-003/MF-TECH-003_2026-11-30_19-02.csv#1-CPU-19", "id": 3, "hostname": "MF-TECH-003", "componente": "CPU", "valor": 94.6, "limite_min": 0.0, "limite_max": 85.0, "data_hora": "2026-11-30T19:02:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "ALTA" },
+    // { "id_alerta": "1/5/são_paulo_tech_school/02-silver/MF-TECH-005/MF-TECH-005_2026-11-30_19-01.csv#2-RAM-20", "id": 5, "hostname": "MF-TECH-005", "componente": "RAM", "valor": 94.7, "limite_min": 10.0, "limite_max": 90.0, "data_hora": "2026-11-30T19:01:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "MODERADA" },
+    // { "id_alerta": "1/3/são_paulo_tech_school/02-silver/MF-TECH-003/MF-TECH-003_2026-11-30_18-56.csv#2-RAM-21", "id": 3, "hostname": "MF-TECH-003", "componente": "RAM", "valor": 93.4, "limite_min": 10.0, "limite_max": 90.0, "data_hora": "2026-11-30T18:56:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "MODERADA" },
+    // { "id_alerta": "1/1/são_paulo_tech_school/02-silver/Naleto/Naleto_2026-11-30_18-55.csv#2-RAM-22", "id": 1, "hostname": "Naleto", "componente": "RAM", "valor": 98.1, "limite_min": 10.0, "limite_max": 90.0, "data_hora": "2026-11-30T18:55:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "ALTA" },
+    // { "id_alerta": "1/4/são_paulo_tech_school/02-silver/MF-TECH-004/MF-TECH-004_2026-11-30_18-52.csv#3-DISCO-23", "id": 4, "hostname": "MF-TECH-004", "componente": "DISCO", "valor": 1.0, "limite_min": 5.0, "limite_max": 80.0, "data_hora": "2026-11-30T18:52:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "MODERADA" },
+    // { "id_alerta": "1/5/são_paulo_tech_school/02-silver/MF-TECH-005/MF-TECH-005_2026-11-30_18-49.csv#3-DISCO-24", "id": 5, "hostname": "MF-TECH-005", "componente": "DISCO", "valor": 93.2, "limite_min": 5.0, "limite_max": 80.0, "data_hora": "2026-11-30T18:49:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "CRITICA" },
+    // { "id_alerta": "1/4/são_paulo_tech_school/02-silver/MF-TECH-004/MF-TECH-004_2026-11-30_18-46.csv#4-SWAP-25", "id": 4, "hostname": "MF-TECH-004", "componente": "SWAP", "valor": 78.1, "limite_min": 0.0, "limite_max": 70.0, "data_hora": "2026-11-30T18:46:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "ALTA" },
+    // { "id_alerta": "1/2/são_paulo_tech_school/02-silver/MF-TECH-002/MF-TECH-002_2026-11-30_18-41.csv#3-DISCO-26", "id": 2, "hostname": "MF-TECH-002", "componente": "DISCO", "valor": 91.8, "limite_min": 5.0, "limite_max": 80.0, "data_hora": "2026-11-30T18:41:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "CRITICA" },
+    // { "id_alerta": "1/5/são_paulo_tech_school/02-silver/MF-TECH-005/MF-TECH-005_2026-11-30_18-39.csv#4-SWAP-27", "id": 5, "hostname": "MF-TECH-005", "componente": "SWAP", "valor": 76.7, "limite_min": 0.0, "limite_max": 70.0, "data_hora": "2026-11-30T18:39:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "ALTA" },
+    // { "id_alerta": "1/2/são_paulo_tech_school/02-silver/MF-TECH-002/MF-TECH-002_2026-11-30_18-37.csv#4-SWAP-28", "id": 2, "hostname": "MF-TECH-002", "componente": "SWAP", "valor": 92.7, "limite_min": 0.0, "limite_max": 70.0, "data_hora": "2026-11-30T18:37:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "CRITICA" },
+    // { "id_alerta": "1/1/são_paulo_tech_school/02-silver/Naleto/Naleto_2026-11-30_18-32.csv#2-RAM-29", "id": 1, "hostname": "Naleto", "componente": "RAM", "valor": 91.8, "limite_min": 10.0, "limite_max": 90.0, "data_hora": "2026-11-30T18:32:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "MODERADA" },
+    // { "id_alerta": "1/4/são_paulo_tech_school/02-silver/MF-TECH-004/MF-TECH-004_2026-11-30_18-30.csv#1-CPU-30", "id": 4, "hostname": "MF-TECH-004", "componente": "CPU", "valor": 90.8, "limite_min": 0.0, "limite_max": 85.0, "data_hora": "2026-11-30T18:30:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "ALTA" },
+    // { "id_alerta": "1/4/são_paulo_tech_school/02-silver/MF-TECH-004/MF-TECH-004_2026-11-30_18-26.csv#3-DISCO-31", "id": 4, "hostname": "MF-TECH-004", "componente": "DISCO", "valor": 97.2, "limite_min": 5.0, "limite_max": 80.0, "data_hora": "2026-11-30T18:26:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "CRITICA" },
+    // { "id_alerta": "1/1/são_paulo_tech_school/02-silver/Naleto/Naleto_2026-11-30_18-23.csv#1-CPU-32", "id": 1, "hostname": "Naleto", "componente": "CPU", "valor": 98.3, "limite_min": 0.0, "limite_max": 85.0, "data_hora": "2026-11-30T18:23:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "CRITICA" },
+    // { "id_alerta": "1/3/são_paulo_tech_school/02-silver/MF-TECH-003/MF-TECH-003_2026-11-30_18-22.csv#3-DISCO-33", "id": 3, "hostname": "MF-TECH-003", "componente": "DISCO", "valor": 86.0, "limite_min": 5.0, "limite_max": 80.0, "data_hora": "2026-11-30T18:22:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "ALTA" },
+    // { "id_alerta": "1/2/são_paulo_tech_school/02-silver/MF-TECH-002/MF-TECH-002_2026-11-30_18-19.csv#4-SWAP-34", "id": 2, "hostname": "MF-TECH-002", "componente": "SWAP", "valor": 98.6, "limite_min": 0.0, "limite_max": 70.0, "data_hora": "2026-11-30T18:19:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "CRITICA" },
+    // { "id_alerta": "1/3/são_paulo_tech_school/02-silver/MF-TECH-003/MF-TECH-003_2026-11-30_18-14.csv#2-RAM-35", "id": 3, "hostname": "MF-TECH-003", "componente": "RAM", "valor": 99.1, "limite_min": 10.0, "limite_max": 90.0, "data_hora": "2026-11-30T18:14:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "ALTA" },
+    // { "id_alerta": "1/3/são_paulo_tech_school/02-silver/MF-TECH-003/MF-TECH-003_2026-11-30_18-13.csv#2-RAM-36", "id": 3, "hostname": "MF-TECH-003", "componente": "RAM", "valor": 93.9, "limite_min": 10.0, "limite_max": 90.0, "data_hora": "2026-11-30T18:13:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "MODERADA" },
+    // { "id_alerta": "1/2/são_paulo_tech_school/02-silver/MF-TECH-002/MF-TECH-002_2026-11-30_18-08.csv#1-CPU-37", "id": 2, "hostname": "MF-TECH-002", "componente": "CPU", "valor": 90.0, "limite_min": 0.0, "limite_max": 85.0, "data_hora": "2026-11-30T18:08:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "ALTA" },
+    // { "id_alerta": "1/1/são_paulo_tech_school/02-silver/Naleto/Naleto_2026-11-30_18-06.csv#1-CPU-38", "id": 1, "hostname": "Naleto", "componente": "CPU", "valor": 98.2, "limite_min": 0.0, "limite_max": 85.0, "data_hora": "2026-11-30T18:06:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "CRITICA" },
+    // { "id_alerta": "1/3/são_paulo_tech_school/02-silver/MF-TECH-003/MF-TECH-003_2026-11-30_18-04.csv#2-RAM-39", "id": 3, "hostname": "MF-TECH-003", "componente": "RAM", "valor": 92.6, "limite_min": 10.0, "limite_max": 90.0, "data_hora": "2026-11-30T18:04:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "MODERADA" },
+    // { "id_alerta": "1/5/são_paulo_tech_school/02-silver/MF-TECH-005/MF-TECH-005_2026-11-30_18-01.csv#1-CPU-40", "id": 5, "hostname": "MF-TECH-005", "componente": "CPU", "valor": 96.0, "limite_min": 0.0, "limite_max": 85.0, "data_hora": "2026-11-30T18:01:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "CRITICA" },
+    // { "id_alerta": "1/1/são_paulo_tech_school/02-silver/Naleto/Naleto_2026-11-30_17-58.csv#2-RAM-41", "id": 1, "hostname": "Naleto", "componente": "RAM", "valor": 96.7, "limite_min": 10.0, "limite_max": 90.0, "data_hora": "2026-11-30T17:58:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "ALTA" },
+    // { "id_alerta": "1/5/são_paulo_tech_school/02-silver/MF-TECH-005/MF-TECH-005_2026-11-30_17-54.csv#2-RAM-42", "id": 5, "hostname": "MF-TECH-005", "componente": "RAM", "valor": 95.4, "limite_min": 10.0, "limite_max": 90.0, "data_hora": "2026-11-30T17:54:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "ALTA" },
+    // { "id_alerta": "1/5/são_paulo_tech_school/02-silver/MF-TECH-005/MF-TECH-005_2026-11-30_17-52.csv#4-SWAP-43", "id": 5, "hostname": "MF-TECH-005", "componente": "SWAP", "valor": 97.9, "limite_min": 0.0, "limite_max": 70.0, "data_hora": "2026-11-30T17:52:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "CRITICA" },
+    // { "id_alerta": "1/2/são_paulo_tech_school/02-silver/MF-TECH-002/MF-TECH-002_2026-11-30_17-48.csv#3-DISCO-44", "id": 2, "hostname": "MF-TECH-002", "componente": "DISCO", "valor": 4.9, "limite_min": 5.0, "limite_max": 80.0, "data_hora": "2026-11-30T17:48:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "MODERADA" },
+    // { "id_alerta": "1/3/são_paulo_tech_school/02-silver/MF-TECH-003/MF-TECH-003_2026-11-30_17-44.csv#4-SWAP-45", "id": 3, "hostname": "MF-TECH-003", "componente": "SWAP", "valor": 83.7, "limite_min": 0.0, "limite_max": 70.0, "data_hora": "2026-11-30T17:44:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "CRITICA" },
+    // { "id_alerta": "1/2/são_paulo_tech_school/02-silver/MF-TECH-002/MF-TECH-002_2026-11-30_17-43.csv#2-RAM-46", "id": 2, "hostname": "MF-TECH-002", "componente": "RAM", "valor": 93.5, "limite_min": 10.0, "limite_max": 90.0, "data_hora": "2026-11-30T17:43:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "MODERADA" },
+    // { "id_alerta": "1/5/são_paulo_tech_school/02-silver/MF-TECH-005/MF-TECH-005_2026-11-30_17-38.csv#2-RAM-47", "id": 5, "hostname": "MF-TECH-005", "componente": "RAM", "valor": 92.4, "limite_min": 10.0, "limite_max": 90.0, "data_hora": "2026-11-30T17:38:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "MODERADA" },
+    // { "id_alerta": "1/1/são_paulo_tech_school/02-silver/Naleto/Naleto_2026-11-30_17-37.csv#1-CPU-48", "id": 1, "hostname": "Naleto", "componente": "CPU", "valor": 86.2, "limite_min": 0.0, "limite_max": 85.0, "data_hora": "2026-11-30T17:37:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "MODERADA" },
+    // { "id_alerta": "1/1/são_paulo_tech_school/02-silver/Naleto/Naleto_2026-11-30_17-34.csv#3-DISCO-49", "id": 1, "hostname": "Naleto", "componente": "DISCO", "valor": 90.4, "limite_min": 5.0, "limite_max": 80.0, "data_hora": "2026-11-30T17:34:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "CRITICA" },
+    // { "id_alerta": "1/3/são_paulo_tech_school/02-silver/MF-TECH-003/MF-TECH-003_2026-11-30_17-31.csv#4-SWAP-50", "id": 3, "hostname": "MF-TECH-003", "componente": "SWAP", "valor": 86.3, "limite_min": 0.0, "limite_max": 70.0, "data_hora": "2026-11-30T17:31:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "CRITICA" },
+    // { "id_alerta": "1/5/são_paulo_tech_school/02-silver/MF-TECH-005/MF-TECH-005_2026-11-30_17-28.csv#4-SWAP-51", "id": 5, "hostname": "MF-TECH-005", "componente": "SWAP", "valor": 93.6, "limite_min": 0.0, "limite_max": 70.0, "data_hora": "2026-11-30T17:28:00-03:00", "empresa": "São Paulo Tech School", "prioridade": "CRITICA" }
+];
 
 const alertasCriticos = document.getElementById("kpi-ativos");
 const mainframesAfetados = document.getElementById("kpi-mainframes");
 const mainframeMaisCritico = document.getElementById("kpi-prioridade");
 const alertaMaisAntigo = document.getElementById("kpi-antigo");
+const avisoAlertas = document.getElementById('aviso-alertas');
+const filtroMainframe = document.getElementById('filtro-mainframe');
+let mainframesDaEmpresa = null;
+let alertasDoMainframe = [];
+let versaoFechamentos = 0;
 
 const corCritica = '#dc3652';
 const corAlta = '#f48235';
@@ -29,33 +73,30 @@ async function carregarAlertas() {
 
     const caminho = `/api/gold/empresa/${encodeURIComponent(idEmpresa)}/alertas.json`;
     const resposta = await fetch(caminho, { cache: 'no-store' });
-    if (resposta.status === 404) {
-        throw new Error("A ETL ainda não publicou os alertas desta empresa.");
-    }
-    if (!resposta.ok) throw new Error("Falha ao carregar alertas (HTTP " + resposta.status + ").");
+    if (!resposta.ok) throw new Error('Falha ao carregar alertas (HTTP ' + resposta.status + ').');
 
     const dados = await resposta.json();
     if (!Array.isArray(dados?.alertas)) throw new Error('O JSON de alertas está em formato inválido.');
 
-    return dados.alertas.filter(alerta => alerta?.hostname && alerta?.componente);
+    return dados.alertas;
 }
 
 function atualizarUltimaAtualizacao() {
     const elemento = document.getElementById('data-atualizacao');
-    let ultimoHorario = null;
+    let ultimoHorario = Date.now();
 
-    for (const alerta of DADOS_ALERTAS) {
-        const horario = Date.parse(alerta.data_hora);
-        if (Number.isFinite(horario) && (ultimoHorario === null || horario > ultimoHorario)) {
-            ultimoHorario = horario;
-        }
-    }
+    // for (const alerta of DADOS_ALERTAS) {
+    //     const horario = Date.parse(alerta.data_hora);
+    //     if (Number.isFinite(horario) && (ultimoHorario === null || horario > ultimoHorario)) {
+    //         ultimoHorario = horario;
+    //     }
+    // }
 
-    if (ultimoHorario === null) {
-        elemento.textContent = '—';
-        elemento.removeAttribute('datetime');
-        return;
-    }
+    // if (ultimoHorario === null) {
+    //     elemento.textContent = '—';
+    //     elemento.removeAttribute('datetime');
+    //     return;
+    // }
 
     const data = new Date(ultimoHorario);
     elemento.dateTime = data.toISOString();
@@ -68,7 +109,7 @@ function atualizarUltimaAtualizacao() {
 
 function contarAlertas() {
     let contador = 0;
-    const alertas = DADOS_ALERTAS;
+    const alertas = alertasDoMainframe;
 
     for (let i = 0; i < alertas.length; i++) {
         const alerta = alertas[i];
@@ -82,7 +123,7 @@ function contarAlertas() {
 }
 
 function contarMainframesAfetados() {
-    const alertas = DADOS_ALERTAS;
+    const alertas = alertasDoMainframe;
     const hostnames = [];
 
     for (const a of alertas) {
@@ -95,7 +136,7 @@ function contarMainframesAfetados() {
 }
 
 function contarPorPrioridade() {
-    const alertas = DADOS_ALERTAS;
+    const alertas = alertasDoMainframe;
     const contagem = { mainframes: [] };
 
     for (const hostname of contarMainframesAfetados()) {
@@ -158,7 +199,7 @@ function ordenarPrioridade() {
 }
 
 function tempoAlertas() {
-    const alertas = DADOS_ALERTAS;
+    const alertas = alertasDoMainframe;
     const agora = Date.now();
     for (const alerta of alertas) {
         alerta.duracao = calcularDuracaoEmMinutos(alerta, agora);
@@ -167,7 +208,7 @@ function tempoAlertas() {
 
 function ordenarPorTempo() {
     tempoAlertas();
-    const alertas = DADOS_ALERTAS.filter(alerta => Number.isFinite(alerta.duracao));
+    const alertas = alertasDoMainframe.filter(alerta => Number.isFinite(alerta.duracao));
 
     for (let i = 0; i < alertas.length - 1; i++) {
         let maior = i;
@@ -208,7 +249,8 @@ function preencherKpi() {
     mainframeMaisCritico.innerText = ordenarPrioridade()[0]?.hostname ?? "—";
 
     const afetados = contarMainframesAfetados().length;
-    mainframesAfetados.innerText = mainframesDaEmpresa.length ? afetados + " / " + mainframesDaEmpresa.length : afetados;
+    const total = filtroMainframe.value ? 1 : mainframesDaEmpresa?.length;
+    mainframesAfetados.innerText = total === undefined ? afetados : `${afetados} / ${total}`;
 }
 
 //======== GRÁFICO==================
@@ -218,7 +260,9 @@ function graficoPrioridade() {
 
     const mainframes = ordenarPrioridade().slice(0, 6);
 
-    new Chart(document.getElementById('grafico-prioridade'), {
+    const canvas = document.getElementById('grafico-prioridade');
+    Chart.getChart(canvas)?.destroy();
+    new Chart(canvas, {
         type: 'bar',
         data: {
             labels: mainframes.map(mainframe => mainframe.hostname),
@@ -245,9 +289,14 @@ function graficoPrioridade() {
 }
 
 function graficoDeDistribuicao() {
-    if (typeof Chart !== "function") return;
     const mainframes = ordenarPrioridade();
     const componentes = ['CPU', 'RAM', 'DISCO', 'SWAP'];
+    const faixas = [
+        { limite: 0, rotulo: '0 alertas', cor: '#f3f4f6' },
+        { limite: 5, rotulo: '1–5 alertas', cor: '#2563EB' },
+        { limite: 10, rotulo: '6–10 alertas', cor: '#1840b0' },
+        { limite: Infinity, rotulo: '11+ alertas', cor: '#10134a' }
+    ];
     const hostnames = [];
     const datasets = [];
 
@@ -263,7 +312,7 @@ function graficoDeDistribuicao() {
         for (let hostname of hostnames) {
             let quantidade = 0;
 
-            for (let alerta of DADOS_ALERTAS) {
+            for (const alerta of alertasDoMainframe) {
                 if (alerta.hostname === hostname &&
                     alerta.componente === componentes[i]) {
 
@@ -274,15 +323,8 @@ function graficoDeDistribuicao() {
             quantidades.push(quantidade);
             valores.push([i, i + 1]);
 
-            if (quantidade === 0) {
-                cores.push('#f3f4f6');
-            } else if (quantidade <= 2) {
-                cores.push('#ffdc67');
-            } else if (quantidade <= 4) {
-                cores.push('#fb8a36');
-            } else {
-                cores.push('#bd202d');
-            }
+            const faixa = faixas.find(faixa => quantidade <= faixa.limite);
+            cores.push(faixa.cor);
         }
 
         datasets.push({
@@ -306,12 +348,13 @@ function graficoDeDistribuicao() {
     document.getElementById('mapa-componentes').hidden =
         hostnames.length === 0;
 
-    if (hostnames.length === 0) {
-        return;
-    }
+    if (typeof Chart !== 'function') return;
+
+    Chart.getChart(canvas)?.destroy();
+    if (hostnames.length === 0) return;
 
     canvas.parentElement.style.height =
-        (hostnames.length * 30 + 36) + 'px';
+        (hostnames.length * 30 + 78) + 'px';
 
     new Chart(canvas, {
         type: 'bar',
@@ -353,7 +396,17 @@ function graficoDeDistribuicao() {
             },
             plugins: {
                 legend: {
-                    display: false
+                    onClick: null,
+                    labels: {
+                        generateLabels: function () {
+                            return faixas.map(faixa => ({
+                                text: faixa.rotulo,
+                                fillStyle: faixa.cor,
+                                strokeStyle: faixa.limite === 0 ? '#aeb7c7' : faixa.cor,
+                                lineWidth: 1
+                            }));
+                        }
+                    }
                 },
                 tooltip: {
                     callbacks: {
@@ -385,7 +438,7 @@ function graficoDeDistribuicao() {
                         const x = (celula.base + celula.x) / 2;
                         const y = celula.y;
 
-                        if (quantidade >= 3) {
+                        if (quantidade > 0) {
                             ctx.fillStyle = '#fff';
                         } else {
                             ctx.fillStyle = '#1a1f71';
@@ -405,7 +458,7 @@ function graficoTempo() {
     const quantidades = [0, 0, 0, 0, 0];
     const agora = Date.now();
 
-    for (const alerta of DADOS_ALERTAS) {
+    for (const alerta of alertasDoMainframe) {
         const duracao = calcularDuracaoEmMinutos(alerta, agora);
         if (duracao === null) continue;
 
@@ -422,7 +475,9 @@ function graficoTempo() {
         }
     }
 
-    new Chart(document.getElementById('grafico-tempo'), {
+    const canvas = document.getElementById('grafico-tempo');
+    Chart.getChart(canvas)?.destroy();
+    new Chart(canvas, {
         type: 'bar',
         data: {
             labels: ['0–15 min', '15–30 min', '30–60 min', '1–2 h', '> 2 h'],
@@ -441,171 +496,406 @@ function graficoTempo() {
     });
 }
 
-function formatarPercentual(valor) {
-    return Number.isFinite(valor) ? valor.toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + "%" : "—";
-}
+let graficoHistorico = null;
+let selecaoDiagnostico = 0;
 
-function limitesDoAlerta(alerta) {
-    return [alerta.limite_min, alerta.limite_max].filter(Number.isFinite).map(formatarPercentual).join(" a ") || "—";
-}
+const formatadorHistorico = new Intl.DateTimeFormat('pt-BR', {
+    timeZone: 'America/Sao_Paulo',
+    timeStyle: 'short'
+});
+const formatadorDataDiagnostico = new Intl.DateTimeFormat('pt-BR', {
+    timeZone: 'America/Sao_Paulo',
+    dateStyle: 'short'
+});
+const formatadorValorDiagnostico = new Intl.NumberFormat('pt-BR', {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 2
+});
 
-function localizar(hostname) {
-    return mainframesDaEmpresa.find(mainframe => mainframe.hostname === hostname)?.localizacao_nome ?? "";
-}
+function identificarLimiteDoAlerta(alerta, valor) {
+    const minimo = alerta.limite_min == null ? NaN : Number(alerta.limite_min);
+    const maximo = alerta.limite_max == null ? NaN : Number(alerta.limite_max);
 
-function preencherFiltro(campo, valores, padrao) {
-    const selecionado = campo.value;
-    campo.replaceChildren(new Option(padrao, ""));
-    for (const valor of [...new Set(valores)].sort((a, b) => a.localeCompare(b, "pt-BR"))) {
-        campo.add(new Option(valor, valor));
+    if (Number.isFinite(minimo) && valor < minimo) {
+        return { valor: minimo, rotulo: 'Limite mínimo', operador: '≥' };
     }
-    campo.value = valores.includes(selecionado) ? selecionado : "";
+    if (Number.isFinite(maximo) && valor > maximo) {
+        return { valor: maximo, rotulo: 'Limite máximo', operador: '≤' };
+    }
+    return null;
 }
 
-function preencherTabela() {
-    const corpo = document.getElementById("corpo-alertas");
-    corpo.replaceChildren();
-    const alertas = DADOS_ALERTAS.filter(alerta => !filtroTabela.value || alerta.hostname === filtroTabela.value);
-    alertas.sort((a, b) => (Date.parse(b.data_hora) || 0) - (Date.parse(a.data_hora) || 0));
-    const recorte = document.getElementById("recorte-tabela");
-    recorte.hidden = false;
-    recorte.textContent = alertas.length ? `${alertas.length.toLocaleString("pt-BR")} alertas encontrados` : "Nenhum alerta no recorte.";
-    for (const alerta of alertas.slice(0, limiteTabela)) {
-        const linha = corpo.insertRow();
-        const botao = document.createElement("button");
-        botao.type = "button";
-        botao.className = "abrir-diagnostico";
-        botao.textContent = alerta.hostname;
-        botao.setAttribute("aria-label", `Ver alerta de ${alerta.componente} em ${alerta.hostname}`);
-        botao.addEventListener("click", () => exibirDiagnostico(alerta));
-        linha.insertCell().append(botao);
-        const duracao = calcularDuracaoEmMinutos(alerta);
-        const dados = [
-            alerta.componente, alerta.prioridade, formatarPercentual(alerta.valor), limitesDoAlerta(alerta),
-            duracao === null ? "—" : `${Math.trunc(duracao / 60)}h ${duracao % 60}min`,
-            localizar(alerta.hostname) || "—",
-        ];
-        for (const valor of dados) linha.insertCell().textContent = valor;
-    }
-    mostrarMais.hidden = alertas.length <= limiteTabela;
-    if (!mostrarMais.hidden) recorte.textContent += `. Exibindo os ${limiteTabela} mais recentes.`;
-}
+function preencherDetalhesDiagnostico(alerta, valor, limite, horario) {
+    document.getElementById('diagnostico-valor').textContent = Number.isFinite(valor)
+        ? `${formatadorValorDiagnostico.format(valor)}%` : '—';
+    document.getElementById('diagnostico-limite').textContent = limite
+        ? `${limite.operador} ${formatadorValorDiagnostico.format(limite.valor)}%` : '—';
 
-async function exibirDiagnostico(alerta) {
-    const requisicao = ++requisicaoDiagnostico;
-    document.getElementById("diagnostico").hidden = false;
-    document.getElementById("diagnostico-componente").textContent = `${alerta.hostname} · ${alerta.componente}`;
-    document.getElementById("diagnostico-gravidade").textContent = alerta.prioridade;
-    const detalhes = document.getElementById("dados-diagnostico");
-    detalhes.replaceChildren();
-    const horario = Date.parse(alerta.data_hora);
-    for (const [rotulo, valor] of [
-        ["Medição", formatarPercentual(alerta.valor)],
-        ["Limites", limitesDoAlerta(alerta)],
-        ["Detectado em", Number.isFinite(horario) ? new Date(horario).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "—"],
-    ]) {
-        const termo = document.createElement("dt");
-        termo.textContent = rotulo;
-        const descricao = document.createElement("dd");
-        descricao.textContent = valor;
-        const linha = document.createElement("div");
-        linha.append(termo, descricao);
-        detalhes.append(linha);
-    }
-    document.getElementById("titulo-diagnostico").focus();
-    const painel = document.getElementById("painel-historico");
-    const aviso = document.getElementById("aviso-historico");
-    painel.hidden = true;
-    aviso.textContent = "Carregando histórico do mainframe…";
-    if (typeof Chart !== "function" || !Number.isFinite(horario)) {
-        aviso.textContent = "Gráfico de histórico indisponível.";
+    const deteccao = document.getElementById('diagnostico-deteccao');
+    const tempoDecorrido = document.getElementById('diagnostico-duracao');
+    const agora = Date.now();
+    const duracao = calcularDuracaoEmMinutos(alerta, agora);
+    if (duracao === null) {
+        deteccao.removeAttribute('datetime');
+        deteccao.textContent = '—';
+        tempoDecorrido.textContent = '';
         return;
     }
+
+    const data = formatadorDataDiagnostico.format(horario);
+    const dia = data === formatadorDataDiagnostico.format(agora) ? 'Hoje' : data;
+    const horas = Math.trunc(duracao / 60);
+    const minutos = duracao % 60;
+    deteccao.dateTime = alerta.data_hora;
+    deteccao.textContent = `${dia}, ${formatadorHistorico.format(horario)}`;
+    tempoDecorrido.textContent = horas ? `(há ${horas}h ${minutos}min)` : `(há ${minutos}min)`;
+}
+
+function selecionarMedicoesHistorico(historico, componente, horarioAlerta, valorAlerta) {
+    if (!Array.isArray(historico?.colunas) || !Array.isArray(historico.amostras)) {
+        throw new Error('O histórico de monitoramento no Gold está em formato inválido.');
+    }
+    const colunaHorario = historico.colunas.indexOf('horario');
+    const colunaComponente = historico.colunas.indexOf(componente);
+    if (colunaHorario === -1 || colunaComponente === -1) {
+        throw new Error('O histórico do componente não está disponível no Gold.');
+    }
+
+    const anteriores = [];
+    const posteriores = [];
+    for (const amostra of historico.amostras) {
+        if (!Array.isArray(amostra)) continue;
+        const horario = Date.parse(amostra[colunaHorario]);
+        const valor = amostra[colunaComponente];
+        if (!Number.isFinite(horario) || !Number.isFinite(valor)) continue;
+
+        const ponto = { x: horario, y: valor };
+        if (horario < horarioAlerta) {
+            anteriores.push(ponto);
+        } else if (horario > horarioAlerta) {
+            posteriores.push(ponto);
+        }
+    }
+
+    anteriores.sort((a, b) => a.x - b.x);
+    posteriores.sort((a, b) => a.x - b.x);
+    const proximasAnteriores = anteriores.slice(-3);
+    return {
+        pontos: [...proximasAnteriores, { x: horarioAlerta, y: valorAlerta }, ...posteriores.slice(0, 20)],
+        indiceAlerta: proximasAnteriores.length
+    };
+}
+
+function desenharHistoricoAlerta(alerta, pontos, indiceAlerta, limite) {
+    const corUtilizacao = '#1a1f71';
+
+    let inicio = pontos[0].x;
+    let fim = pontos[pontos.length - 1].x;
+
+    if (inicio === fim) {
+        const umMinuto = 60_000;
+        inicio -= umMinuto;
+        fim += umMinuto;
+    }
+
+    const series = [{
+        label: `Utilização de ${alerta.componente}`,
+        data: pontos,
+        borderColor: corUtilizacao,
+        pointBackgroundColor: item => item.dataIndex === indiceAlerta
+            ? corCritica
+            : corUtilizacao,
+        pointRadius: item => item.dataIndex === indiceAlerta ? 6 : 2
+    }];
+
+    if (limite !== null) {
+        series.push({
+            label: limite.rotulo,
+            data: [
+                { x: inicio, y: limite.valor },
+                { x: fim, y: limite.valor }
+            ],
+            borderColor: '#d74b41',
+            borderDash: [5, 4],
+            pointRadius: 0
+        });
+    }
+
+    graficoHistorico = new Chart(document.getElementById('grafico-historico'), {
+        type: 'line',
+        data: { datasets: series },
+        options: {
+            maintainAspectRatio: false,
+            animation: false,
+            plugins: {
+                tooltip: {
+                    callbacks: {
+                        title: itens => formatadorHistorico.format(itens[0].parsed.x)
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    type: 'linear',
+                    min: inicio,
+                    max: fim,
+                    offset: false,
+                    title: { display: true, text: 'Horário de Brasília' },
+                    ticks: {
+                        maxTicksLimit: 5,
+                        callback: horario => formatadorHistorico.format(horario)
+                    }
+                },
+                y: {
+                    min: limite === null ? 0 : limite.valor - 10,
+                    max: 100,
+                    ticks: { maxTicksLimit: 7 },
+                    title: { display: true, text: 'Utilização (%)' }
+                }
+            }
+        }
+    });
+}
+
+async function exibirDiagnosticoAlerta(alerta) {
+    const selecao = ++selecaoDiagnostico;
+    const painel = document.getElementById('painel-historico');
+    const aviso = document.getElementById('aviso-historico');
+    const horario = Date.parse(alerta.data_hora);
+    const valor = alerta.valor == null ? NaN : Number(alerta.valor);
+    const limite = identificarLimiteDoAlerta(alerta, valor);
+
+    document.getElementById('diagnostico').hidden = false;
+    document.getElementById('diagnostico-componente').textContent = `${alerta.hostname} · ${alerta.componente}`;
+    document.getElementById('diagnostico-gravidade').textContent = alerta.prioridade;
+    preencherDetalhesDiagnostico(alerta, valor, limite, horario);
+    painel.hidden = true;
+    graficoHistorico?.destroy();
+    graficoHistorico = null;
+    aviso.textContent = 'Carregando medições…';
+
     try {
-        const dados = await api.get(
+        if (!Number.isFinite(valor) || !Number.isFinite(horario)) {
+            throw new Error('O alerta não tem horário ou valor válido.');
+        }
+        const historico = await api.get(
             `/gold/empresa/${encodeURIComponent(idEmpresa)}/${encodeURIComponent(alerta.hostname)}/monitoramento/historico.json`
         );
-        if (requisicao !== requisicaoDiagnostico) return;
-        const colunaHorario = dados.colunas.indexOf("horario");
-        const colunaMetrica = dados.colunas.indexOf(alerta.componente.toLowerCase());
-        const minutoAlerta = Math.floor(horario / 60000) * 60000;
-        const pontos = dados.amostras.filter(linha => {
-            const instante = Date.parse(linha[colunaHorario]);
-            return Number.isFinite(linha[colunaMetrica]) && instante > minutoAlerta - 3600000 && instante <= minutoAlerta;
-        });
-        if (pontos.length === 0) {
-            aviso.textContent = "Sem histórico desse componente na hora do alerta.";
-            return;
-        }
+        if (selecao !== selecaoDiagnostico) return;
 
-        const canvas = document.getElementById("grafico-historico");
-        Chart.getChart(canvas)?.destroy();
-        const labels = pontos.map(linha => formatarHora.format(new Date(linha[colunaHorario])));
-        const series = [
-            { label: "Utilização média por minuto", data: pontos.map(linha => linha[colunaMetrica]), borderColor: "#1a1f71" },
-        ];
-        for (const [rotulo, valor] of [["Limite mínimo", alerta.limite_min], ["Limite máximo", alerta.limite_max]]) {
-            if (Number.isFinite(valor)) series.push({ label: rotulo, data: labels.map(() => valor), borderColor: "#d74b41", borderDash: [5, 4] });
-        }
+        const componente = alerta.componente.trim().toLowerCase();
+        const { pontos, indiceAlerta } = selecionarMedicoesHistorico(historico, componente, horario, valor);
+        if (typeof Chart !== 'function') throw new Error('O gráfico de histórico está indisponível.');
+
         painel.hidden = false;
-        aviso.textContent = "";
-        new Chart(canvas, {
-            type: "line",
-            data: { labels, datasets: series },
-            options: { maintainAspectRatio: false, scales: { y: { min: 0, max: 100 } } },
-        });
+        desenharHistoricoAlerta(alerta, pontos, indiceAlerta, limite);
+        aviso.textContent = pontos.length === 1 ? 'O histórico tem apenas o ponto do alerta neste intervalo.' : '';
     } catch (erro) {
-        if (requisicao === requisicaoDiagnostico) aviso.textContent = erro.message;
+        if (selecao !== selecaoDiagnostico) return;
+        painel.hidden = true;
+        aviso.textContent = erro.message || 'Não foi possível carregar o histórico do alerta.';
     }
 }
 
-function aplicarFiltros() {
-    DADOS_ALERTAS = alertasDaEmpresa.filter(alerta =>
-        (!filtroMainframe.value || alerta.hostname === filtroMainframe.value) &&
-        (!filtroLocalizacao.value || localizar(alerta.hostname) === filtroLocalizacao.value)
-    );
-    preencherFiltro(filtroTabela, contarMainframesAfetados(), "Todos");
-    limiteTabela = TAMANHO_PAGINA_ALERTAS;
-    preencherTabela();
-    preencherKpi();
-    document.getElementById("diagnostico").hidden = true;
-    requisicaoDiagnostico++;
-    if (typeof Chart === "function") {
-        for (const id of ["grafico-prioridade", "grafico-mapa", "grafico-tempo"]) Chart.getChart(id)?.destroy();
-        graficoPrioridade();
-        graficoDeDistribuicao();
-        graficoTempo();
+async function fecharAlertas(alerta, linha, botao) {
+    botao.disabled = true;
+    avisoAlertas.textContent = '';
+    let idsFinalizados;
+
+    try {
+        const resposta = await api.post('/alerta/fechar', {
+            idEmpresa: Number(idEmpresa), idAlerta: alerta.id_alerta, fecharGrupo: true
+        });
+        if (!Array.isArray(resposta?.idsFinalizados) || !resposta.idsFinalizados.includes(alerta.id_alerta)) {
+            throw new Error('O servidor não confirmou o fechamento do grupo.');
+        }
+        idsFinalizados = new Set(resposta.idsFinalizados);
+    } catch (erro) {
+        avisoAlertas.textContent = erro.message || 'Não foi possível fechar o grupo de alertas.';
+        botao.disabled = false;
+        return;
+    }
+
+    versaoFechamentos++;
+    limparDiagnostico();
+    for (let i = DADOS_ALERTAS.length - 1; i >= 0; i--) {
+        if (idsFinalizados.has(DADOS_ALERTAS[i].id_alerta)) DADOS_ALERTAS.splice(i, 1);
+    }
+    if (document.activeElement === botao) {
+        linha.closest('.alertas-tabela-scroll')?.focus();
+    }
+    avisoAlertas.textContent = DADOS_ALERTAS.length ? 'Grupo de alertas fechado.' : 'Grupo fechado. Nenhum alerta aberto.';
+    atualizarDashboard();
+}
+
+function preencherTabela(alertas) {
+    const corpo = document.getElementById('corpo-alertas');
+    corpo.replaceChildren();
+
+    for (let i = alertas.length - 1; i >= 0; i--) {
+        const alerta = alertas[i];
+        const linha = corpo.insertRow();
+        linha.tabIndex = 0;
+        linha.addEventListener('click', evento => {
+            if (!evento.target.closest('button')) exibirDiagnosticoAlerta(alerta);
+        });
+        linha.addEventListener('keydown', evento => {
+            if (evento.target === linha && evento.key === 'Enter') exibirDiagnosticoAlerta(alerta);
+        });
+        const duracao = calcularDuracaoEmMinutos(alerta);
+
+        const horas = Math.trunc(duracao / 60);
+        const minutos = duracao % 60;
+
+        linha.insertCell().textContent = alerta.hostname;
+        linha.insertCell().textContent = alerta.componente;
+        linha.insertCell().textContent = alerta.prioridade;
+        linha.insertCell().textContent = `${alerta.valor}%`;
+        linha.insertCell().textContent = `${alerta.limite_min}% a ${alerta.limite_max}%`;
+        linha.insertCell().textContent = duracao === null ? '—' : `${horas}h${String(minutos).padStart(2, '0')}`;
+
+        const acao = linha.insertCell();
+        if (typeof alerta.id_alerta === 'string' && alerta.id_alerta.trim()) {
+            const botao = document.createElement('button');
+            botao.type = 'button';
+            botao.className = 'fechar-alerta';
+            botao.textContent = 'Fechar alerta';
+            botao.setAttribute('aria-label', `Fechar grupo de alertas de ${alerta.componente} em ${alerta.hostname}`);
+            botao.addEventListener('click', () => fecharAlertas(alerta, linha, botao));
+            acao.appendChild(botao);
+        }
     }
 }
 
-async function iniciarAlertas() {
-    avisoAlertas.textContent = "Carregando os alertas…";
-    const [alertas, mainframes] = await Promise.allSettled([
-        carregarAlertas(),
-        idEmpresa ? api.get(`/mainframe/empresa/${encodeURIComponent(idEmpresa)}`) : [],
-    ]);
-    if (alertas.status === "rejected") throw alertas.reason;
-    alertasDaEmpresa = alertas.value;
-    if (mainframes.status === "fulfilled" && Array.isArray(mainframes.value)) mainframesDaEmpresa = mainframes.value;
-    preencherFiltro(filtroMainframe, [
-        ...mainframesDaEmpresa.map(mainframe => mainframe.hostname),
-        ...alertasDaEmpresa.map(alerta => alerta.hostname),
-    ], "Todos os mainframes");
-    preencherFiltro(filtroLocalizacao, mainframesDaEmpresa.map(mainframe => mainframe.localizacao_nome).filter(Boolean), "Todas as localizações");
-    avisoAlertas.textContent = alertasDaEmpresa.length ? "" : "Nenhum alerta registrado para esta empresa.";
-    DADOS_ALERTAS = alertasDaEmpresa;
+function preencherOpcoesMainframe(filtro, hostnames) {
+    const selecionado = filtro.value;
+    const opcoesAtuais = Array.from(filtro.options).slice(1);
+    if (opcoesAtuais.length === hostnames.length &&
+        opcoesAtuais.every((opcao, indice) => opcao.value === hostnames[indice])) return;
+
+    filtro.options.length = 1;
+    for (const hostname of hostnames) {
+        filtro.add(new Option(hostname, hostname));
+    }
+    filtro.value = hostnames.includes(selecionado) ? selecionado : '';
+}
+
+function atualizarFiltroMainframe() {
+    const hostnames = new Set(mainframesDaEmpresa ?? []);
+    for (const alerta of DADOS_ALERTAS) {
+        if (alerta.hostname) hostnames.add(alerta.hostname);
+    }
+    if (filtroMainframe.value) hostnames.add(filtroMainframe.value);
+
+    const nomes = [...hostnames].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    preencherOpcoesMainframe(filtroMainframe, nomes);
+}
+
+function filtrarPorMainframe(alertas, hostname) {
+    return hostname ? alertas.filter(alerta => alerta.hostname === hostname) : alertas;
+}
+
+function atualizarTabela() {
+    preencherTabela(alertasDoMainframe);
+
+    const recorte = document.getElementById('recorte-tabela');
+    recorte.hidden = alertasDoMainframe.length > 0 || !filtroMainframe.value;
+    recorte.textContent = recorte.hidden ? '' : 'Nenhum alerta aberto para este mainframe.';
+}
+
+function limparDiagnostico() {
+    selecaoDiagnostico++;
+    graficoHistorico?.destroy();
+    graficoHistorico = null;
+    document.getElementById('painel-historico').hidden = true;
+    document.getElementById('diagnostico').hidden = true;
+}
+
+function atualizarDashboard() {
+    atualizarFiltroMainframe();
+    alertasDoMainframe = filtrarPorMainframe(DADOS_ALERTAS, filtroMainframe.value);
+    atualizarTabela();
     atualizarUltimaAtualizacao();
-    aplicarFiltros();
-    filtroMainframe.addEventListener("change", aplicarFiltros);
-    filtroLocalizacao.addEventListener("change", aplicarFiltros);
-    filtroTabela.addEventListener("change", () => {
-        limiteTabela = TAMANHO_PAGINA_ALERTAS;
-        preencherTabela();
-    });
-    mostrarMais.addEventListener("click", () => {
-        limiteTabela += TAMANHO_PAGINA_ALERTAS;
-        preencherTabela();
-    });
+    graficoPrioridade();
+    graficoDeDistribuicao();
+    graficoTempo();
+    preencherKpi();
 }
 
-iniciarAlertas().catch(erro => { avisoAlertas.textContent = erro.message; });
+function removerAlertasRepetidos(alertas) {
+    const dezMinutos = 10 * 60 * 1000;
+    const ultimoHorarioPorProblema = Object.create(null);
+    const repetidos = [];
+
+    const ordenados = alertas
+        .map((alerta, indice) => ({
+            alerta,
+            indice,
+            horario: Date.parse(alerta.data_hora)
+        }))
+        .filter(item => Number.isFinite(item.horario))
+        .sort((a, b) => a.horario - b.horario);
+
+    for (const { alerta, indice, horario } of ordenados) {
+        const abaixoDoMinimo = Number(alerta.valor) < Number(alerta.limite_min);
+        const chave = JSON.stringify([
+            alerta.empresa,
+            alerta.hostname,
+            alerta.componente,
+            abaixoDoMinimo
+        ]);
+
+        const ultimoHorario = ultimoHorarioPorProblema[chave];
+
+        if (ultimoHorario !== undefined && horario - ultimoHorario < dezMinutos) {
+            repetidos[indice] = true;
+        } else {
+            ultimoHorarioPorProblema[chave] = horario;
+        }
+    }
+
+    return alertas.filter((_, indice) => !repetidos[indice]);
+}
+
+async function carregarMainframesEmpresa() {
+    if (!idEmpresa) return;
+    try {
+        const mainframes = await api.get(`/mainframe/empresa/${encodeURIComponent(idEmpresa)}/hostnames`);
+        if (!Array.isArray(mainframes)) throw new Error('Lista de mainframes inválida.');
+        mainframesDaEmpresa = mainframes;
+        atualizarFiltroMainframe();
+        preencherKpi();
+    } catch (erro) {
+        console.error('Erro ao carregar os mainframes da empresa:', erro);
+    }
+}
+
+async function atualizarAlertasAutomaticamente() {
+    const versaoDaConsulta = versaoFechamentos;
+    try {
+        const alertas = await carregarAlertas();
+        if (versaoDaConsulta !== versaoFechamentos) return;
+
+        const alertasFiltrados = removerAlertasRepetidos(alertas);
+        DADOS_ALERTAS.length = 0;
+        for (const alerta of alertasFiltrados) {
+            DADOS_ALERTAS.push(alerta);
+        }
+
+        atualizarDashboard();
+        avisoAlertas.textContent = DADOS_ALERTAS.length ? '' : 'Nenhum alerta aberto.';
+    } catch (erro) {
+        if (versaoDaConsulta !== versaoFechamentos) return;
+        avisoAlertas.textContent = erro.message || 'Não foi possível carregar os alertas.';
+        console.error('Erro ao atualizar os alertas:', erro);
+    } finally {
+        setTimeout(atualizarAlertasAutomaticamente, 30_000);
+    }
+}
+
+filtroMainframe.addEventListener('change', () => {
+    limparDiagnostico();
+    atualizarDashboard();
+});
+atualizarAlertasAutomaticamente();
+carregarMainframesEmpresa();
