@@ -1,254 +1,287 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-br">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
     <title>Noctua | Correlação</title>
 
-    <!-- CSS geral -->
-    <link rel="stylesheet" href="/styles/dash-style.css">
-
-    <!-- CSS exclusivo da dashboard -->
-    <link rel="stylesheet" href="/styles/dash-correlacao.css">
-
-    <!-- Font Awesome -->
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
-
-    <!-- Chart.js -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <link rel="stylesheet" href="/styles/dashboard-sidebar.css">
-    <link rel="stylesheet" href="/styles/editar-usuario.css">
-</head>
-
-<body class="pagina-correlacao pagina-dashboard">
-
-    <!-- SIDEBAR -->
-    <aside class="sidebar" data-dashboard-sidebar="dash-correlacao.html"></aside>
-
-
-    <!-- CONTEÚDO PRINCIPAL -->
-    <main class="main-wrapper" id="container_main" onclick="fecharEditarUsuario()">
-
-        <section class="dashboard-correlacao">
-
-            <!-- CABEÇALHO -->
-            <header class="correlacao-cabecalho">
-
-                <div>
-                    <h1>Correlação entre recursos</h1>
-                    <p>
-                        Analise como CPU, RAM e Disco se relacionam
-                        nos mainframes.
-                    </p>
-                </div>
-
-                <div class="correlacao-filtros">
-
-                    <select id="filtro-periodo" aria-label="Período das medições">
-                        <option value="24">Últimas 24 horas</option>
-                        <option value="168">Últimos 7 dias</option>
-                        <option value="672">Últimos 28 dias</option>
-                    </select>
-
-                    <select id="filtro-mainframe" aria-label="Mainframe">
-                    </select>
-
-                </div>
-
-            </header>
-
-
-            <p id="aviso-correlacao" role="status"></p>
-
-            <!-- KPIs -->
-            <section class="correlacao-kpis">
-
-                <div class="correlacao-kpi">
-
-                    <div class="kpi-icone">
-                        <i class="fa-solid fa-microchip"></i>
-                    </div>
-
-                    <p>Correlação CPU x RAM</p>
-
-                    <h2>—</h2>
-
-                    <span></span>
-
-                </div>
-
-
-                <div class="correlacao-kpi">
-
-                    <div class="kpi-icone">
-                        <i class="fa-solid fa-hard-drive"></i>
-                    </div>
-
-                    <p>Correlação CPU x Disco</p>
-
-                    <h2>—</h2>
-
-                    <span></span>
-
-                </div>
-
-
-                <div class="correlacao-kpi">
-
-                    <div class="kpi-icone">
-                        <i class="fa-solid fa-memory"></i>
-                    </div>
-
-                    <p>Correlação RAM x Disco</p>
-
-                    <h2>—</h2>
-
-                    <span></span>
-
-                </div>
-
-            </section>
-
-
-            <!-- GRÁFICOS -->
-            <section class="correlacao-graficos">
-
-                <div class="correlacao-card">
-
-                    <h2>
-                        <i class="fa-solid fa-chart-line"></i>
-                        Evolução dos recursos
-                    </h2>
-
-                    <div class="grafico-container">
-                        <canvas id="grafico-evolucao"></canvas>
-                    </div>
-
-                </div>
-
-
-                <div class="correlacao-card">
-
-                    <h2>
-                        <i class="fa-solid fa-chart-scatter"></i>
-                        Dispersão: CPU x RAM
-                    </h2>
-
-                    <div class="grafico-container">
-                        <canvas id="grafico-dispersao"></canvas>
-                    </div>
-
-                </div>
-
-            </section>
-
-
-            <!-- MATRIZ E INSIGHTS -->
-            <section class="correlacao-inferior">
-
-                <div class="correlacao-card">
-
-                    <h2>
-                        <i class="fa-solid fa-table-cells"></i>
-                        Matriz de correlação
-                    </h2>
-
-                    <table class="matriz">
-
-                        <thead>
-                            <tr>
-                                <th></th>
-                                <th>CPU</th>
-                                <th>RAM</th>
-                                <th>Disco</th>
-                            </tr>
-                        </thead>
-
-                        <tbody id="matriz-correlacao"></tbody>
-
-                    </table>
-
-                    <div class="legenda">
-
-                        <span>
-                            <i class="cor-legenda forte-cor"></i>
-                            Alta
-                        </span>
-
-                        <span>
-                            <i class="cor-legenda moderada-cor"></i>
-                            Moderada
-                        </span>
-
-                        <span>
-                            <i class="cor-legenda fraca-cor"></i>
-                            Fraca
-                        </span>
-
-                    </div>
-
-                </div>
-
-
-                <div class="correlacao-card">
-
-                    <h2>
-                        <i class="fa-solid fa-lightbulb"></i>
-                        Principais insights
-                    </h2>
-
-                    <div class="tabela-responsiva">
-
-                        <table class="tabela-correlacao">
-
-                            <thead>
-                                <tr>
-                                    <th>Recursos</th>
-                                    <th>Correlação</th>
-                                    <th>Interpretação</th>
-                                </tr>
-                            </thead>
-
-                            <tbody id="insights-correlacao"></tbody>
-
-                        </table>
-
-                    </div>
-
-                </div>
-
-            </section>
-
-
-            <!-- OBSERVAÇÃO -->
-            <div class="correlacao-observacao">
-
-                <i class="fa-solid fa-circle-info"></i>
-
-                <p>
-                    A correlação indica como dois recursos variam em conjunto.
-                    Uma correlação alta não significa necessariamente que um
-                    recurso causa o aumento do outro.
-                </p>
-
+    <link rel="icon" href="/assets/icon.png">
+        <link rel="stylesheet" href="/styles/dash-style.css">
+        <link rel="stylesheet" href="/styles/dashboard-sidebar.css">
+        <link rel="stylesheet" href="/styles/editar-usuario.css">
+        <link rel="stylesheet" href="/styles/dash-correlacao.css">
+        <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+  </head>
+
+  <body class="pagina-correlacao">
+ <aside class="sidebar" data-dashboard-sidebar="dash-correlacao.html"></aside>
+
+    <main class="main-wrapper">
+      <section class="dashboard-correlacao" id="dashboard" data-visao="operacao">
+        <header class="correlacao-cabecalho">
+          <div>
+            <h1>Correlação entre recursos</h1>
+            <p>Analise como CPU, RAM e Disco se relacionam nos mainframes.</p>
+          </div>
+
+          <div class="correlacao-filtros">
+            <div class="correlacao-visao" role="group" aria-label="Visão">
+              <button type="button" class="ativo" data-visao-btn="operacao">
+                Operação
+              </button>
             </div>
 
+            <select id="filtro-periodo">
+              <option value="24">Últimas 24 horas</option>
+              <option value="7">Últimos 7 dias</option>
+              <option value="30">Últimos 30 dias</option>
+            </select>
+
+            <select id="filtro-mainframe">
+              <option value="todos">Todos os equipamentos</option>
+            </select>
+          </div>
+        </header>
+
+        <section class="correlacao-kpis">
+          <div class="correlacao-kpi" data-kpi="cpu-ram">
+            <div class="kpi-icone">
+              <i class="fa-solid fa-microchip"></i>
+            </div>
+
+            <p>Correlação CPU x RAM</p>
+
+            <h2>0,87</h2>
+
+            <span class="correlacao-alta">
+              <i class="fa-solid fa-arrow-up"></i>
+              Alta correlação
+            </span>
+
+            <small class="kpi-habitual">Habitual: 0,99</small>
+
+            <div class="kpi-barra" aria-hidden="true">
+              <span style="width: 87%"></span>
+              <i style="left: 99%"></i>
+            </div>
+          </div>
+
+          <div class="correlacao-kpi" data-kpi="cpu-disco">
+            <div class="kpi-icone">
+              <i class="fa-solid fa-hard-drive"></i>
+            </div>
+
+            <p>Correlação CPU x Disco</p>
+
+            <h2>0,50</h2>
+
+            <span class="correlacao-media">
+              <i class="fa-solid fa-arrow-up"></i>
+              Correlação moderada
+            </span>
+
+            <small class="kpi-habitual">Habitual: 0,41</small>
+
+            <div class="kpi-barra" aria-hidden="true">
+              <span style="width: 50%"></span>
+              <i style="left: 41%"></i>
+            </div>
+          </div>
+
+          <div class="correlacao-kpi" data-kpi="ram-disco">
+            <div class="kpi-icone">
+              <i class="fa-solid fa-memory"></i>
+            </div>
+
+            <p>Correlação RAM x Disco</p>
+
+            <h2>0,53</h2>
+
+            <span class="correlacao-media"> Correlação moderada </span>
+
+            <small class="kpi-habitual">Habitual: 0,45</small>
+
+            <div class="kpi-barra" aria-hidden="true">
+              <span style="width: 53%"></span>
+              <i style="left: 45%"></i>
+            </div>
+          </div>
         </section>
 
+        <section class="correlacao-graficos">
+          <div class="correlacao-card">
+            <div class="correlacao-card-cabecalho">
+              <h2>
+                <i class="fa-solid fa-chart-line"></i>
+                Evolução dos recursos
+              </h2>
+
+              <div class="legenda">
+                <span><i class="cor-legenda cpu-cor"></i> CPU <b data-atual="cpu"></b></span>
+                <span><i class="cor-legenda ram-cor"></i> RAM <b data-atual="ram"></b></span>
+                <span><i class="cor-legenda disco-cor"></i> Disco <b data-atual="disco"></b></span>
+              </div>
+            </div>
+
+            <div class="grafico-container">
+              <canvas id="grafico-evolucao"></canvas>
+            </div>
+          </div>
+
+          <div class="correlacao-card">
+            <div class="correlacao-card-cabecalho">
+              <h2>
+                <i class="fa-solid fa-circle-dot"></i>
+                Dispersão: CPU x RAM
+              </h2>
+
+              <div class="legenda">
+                <span><i class="cor-legenda cpu-cor"></i> Comportamento habitual</span>
+                <span><i class="cor-legenda alerta-cor"></i> Fora do padrão</span>
+                <span><i class="cor-legenda tendencia-cor"></i> Tendência habitual</span>
+              </div>
+            </div>
+
+            <div class="grafico-container">
+              <canvas id="grafico-dispersao"></canvas>
+            </div>
+
+            <p class="correlacao-insight">
+              <i class="fa-solid fa-circle-info"></i>
+              <span id="aviso-correlacao">Calculando a correlação entre os componentes…</span>
+            </p>
+          </div>
+        </section>
+
+        <section class="correlacao-inferior">
+          <div class="correlacao-card">
+            <h2>
+              <i class="fa-solid fa-table-cells"></i>
+              Matriz de correlação
+            </h2>
+
+            <table class="matriz">
+              <thead>
+                <tr>
+                  <th></th>
+                  <th>CPU</th>
+                  <th>RAM</th>
+                  <th>Disco</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                <tr>
+                  <th>CPU</th>
+                  <td class="forte">1,00</td>
+                  <td class="forte" data-celula="cpu-ram">0,87</td>
+                  <td class="moderada" data-celula="cpu-disco">0,50</td>
+                </tr>
+
+                <tr>
+                  <th>RAM</th>
+                  <td class="forte" data-celula="cpu-ram">0,87</td>
+                  <td class="forte">1,00</td>
+                  <td class="moderada" data-celula="ram-disco">0,53</td>
+                </tr>
+
+                <tr>
+                  <th>Disco</th>
+                  <td class="moderada" data-celula="cpu-disco">0,50</td>
+                  <td class="moderada" data-celula="ram-disco">0,53</td>
+                  <td class="forte">1,00</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div class="legenda">
+              <span>
+                <i class="cor-legenda forte-cor"></i>
+                Alta
+              </span>
+
+              <span>
+                <i class="cor-legenda moderada-cor"></i>
+                Moderada
+              </span>
+
+              <span>
+                <i class="cor-legenda fraca-cor"></i>
+                Fraca
+              </span>
+            </div>
+          </div>
+
+
+        <section class="inferior">
+        
+
+          <div class="correlacao-card">
+            <h2>
+              <i class="fa-solid fa-lightbulb"></i>
+              Principais insights
+            </h2>
+
+            <div class="tabela-responsiva">
+              <table class="tabela-correlacao">
+                <thead>
+                  <tr>
+                    <th>Recursos</th>
+                    <th>Correlação</th>
+                    <th>Leitura e ação</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  <tr>
+                    <td><strong>CPU x RAM</strong></td>
+                    <td>
+                      <span data-agora="cpu-ram">0,87</span>
+                      <span class="valor-habitual">habitual <span data-habitual="cpu-ram">0,99</span></span>
+                    </td>
+                    <td data-acao="cpu-ram">—</td>
+                  </tr>
+
+                  <tr>
+                    <td><strong>CPU x Disco</strong></td>
+                    <td>
+                      <span data-agora="cpu-disco">0,50</span>
+                      <span class="valor-habitual">habitual <span data-habitual="cpu-disco">0,41</span></span>
+                    </td>
+                    <td data-acao="cpu-disco">—</td>
+                  </tr>
+
+                  <tr>
+                    <td><strong>RAM x Disco</strong></td>
+                    <td>
+                      <span data-agora="ram-disco">0,53</span>
+                      <span class="valor-habitual">habitual <span data-habitual="ram-disco">0,45</span></span>
+                    </td>
+                    <td data-acao="ram-disco">—</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+      </section>
+      </section>
     </main>
 
-    <div id="editar-usuario" style="display: none;"></div>
-    <script src="/js/api.js"></script>
-    <script src="/js/monitoramento.js"></script>
-    <script src="/js/dashboard-sidebar.js"></script>
-    <script src="/js/user-sidebar.js"></script>
-    <script src="/js/editar-usuario.js"></script>
 
-    <script src="/js/dash-correlacao.js"></script>
-
-</body>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js">
+        </script>
+        <script src="/js/api.js">
+        </script>
+        <script src="/js/dashboard-sidebar.js"></script>
+        <script src="/js/user-sidebar.js">
+        </script>
+        <script src="/js/editar-usuario.js">
+        </script>
+        <script src="/js/dash-correlacao.js">
+        </script>
+  </body>
 </html>
