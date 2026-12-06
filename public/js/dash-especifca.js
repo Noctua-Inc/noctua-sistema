@@ -592,6 +592,91 @@ function exibirMonitoramentoIndisponivel(mensagem) {
   grafico.update();
 }
 
+// Momentos destacados no gráfico para os períodos de 24h e 7 dias.
+const MOMENTOS_DESTACADOS = [
+  { periodo: 1, maisUtilizado: "12h", menosUtilizado: "03h" },
+  { periodo: 2, maisUtilizado: "Quinta", menosUtilizado: "Domingo" }
+];
+const COR_MOMENTO_MAIS_UTILIZADO = "rgba(245, 158, 11, 0.20)";
+const COR_MOMENTO_MENOS_UTILIZADO = "rgba(100, 116, 139, 0.18)";
+const LARGURA_LINHA_MOMENTO = 18;
+
+function obterDestaqueMomento() {
+  for (let i = 0; i < MOMENTOS_DESTACADOS.length; i++) {
+    if (MOMENTOS_DESTACADOS[i].periodo === periodoSelecionado) {
+      return MOMENTOS_DESTACADOS[i];
+    }
+  }
+  return null;
+}
+
+// Desenha as faixas verticais antes das linhas do gráfico para ficarem no fundo.
+const pluginMomentosDestacados = {
+  id: "momentosDestacados",
+  beforeDatasetsDraw(graficoAtual) {
+    const destaque = obterDestaqueMomento();
+    if (!destaque) return;
+
+    const ctx = graficoAtual.ctx;
+    const chartArea = graficoAtual.chartArea;
+    const scales = graficoAtual.scales;
+    const linhas = [
+      { rotulo: destaque.maisUtilizado, cor: COR_MOMENTO_MAIS_UTILIZADO },
+      { rotulo: destaque.menosUtilizado, cor: COR_MOMENTO_MENOS_UTILIZADO }
+    ];
+
+    for (let i = 0; i < linhas.length; i++) {
+      const linha = linhas[i];
+      let indice = -1;
+
+      for (let j = 0; j < graficoAtual.data.labels.length; j++) {
+        if (graficoAtual.data.labels[j] === linha.rotulo) {
+          indice = j;
+          break;
+        }
+      }
+
+      if (indice === -1) continue;
+
+      const x = scales.x.getPixelForTick(indice);
+      ctx.save();
+      ctx.fillStyle = linha.cor;
+      ctx.fillRect(
+        x - LARGURA_LINHA_MOMENTO / 2,
+        chartArea.top,
+        LARGURA_LINHA_MOMENTO,
+        chartArea.bottom - chartArea.top
+      );
+      ctx.restore();
+    }
+  }
+};
+
+function atualizarLegendaMomentos() {
+  const destaque = obterDestaqueMomento();
+  const legenda = document.querySelector("#legendaMomentos");
+
+  if (!legenda) return;
+
+  if (!destaque) {
+    legenda.style.display = "none";
+    legenda.innerHTML = "";
+    return;
+  }
+
+  legenda.style.display = "flex";
+  legenda.innerHTML = `
+    <span class="item-legenda">
+      <span class="cor-legenda cor-mais-utilizado"></span>
+      Mais utilizado (${destaque.maisUtilizado})
+    </span>
+    <span class="item-legenda">
+      <span class="cor-legenda cor-menos-utilizado"></span>
+      Menos utilizado (${destaque.menosUtilizado})
+    </span>
+  `;
+}
+
 function trocarTempo(indice) {
   for (let i = 0; i < opcoesBotoesTempo.length; i++) {
     if (
@@ -604,6 +689,7 @@ function trocarTempo(indice) {
 
   opcoesBotoesTempo[indice].classList.add("opcao-tempo-selecionada");
   periodoSelecionado = indice;
+  atualizarLegendaMomentos();
   if (grafico) trocarMonitoramento(sessaoAtual);
 }
 
@@ -678,17 +764,23 @@ async function trocarMonitoramento(indice) {
       let parametroRam = obterParametroPorTipo(parametros, "RAM");
       let parametroRede = obterParametroPorTipo(parametros, "REDE");
 
+      let componentesEmAtencao = [];
+
       if (parametroCpu && parametroCpu.cpu_pct_max != null && dadosCapturadosGeral.porcentagem_cpu >= Number(parametroCpu.cpu_pct_max)) {
         statusRiscoCalculo++;
+        componentesEmAtencao.push("CPU");
       }
       if (parametroDisco && parametroDisco.disco_pct_max != null && dadosCapturadosGeral.porcentagem_disco >= Number(parametroDisco.disco_pct_max)) {
         statusRiscoCalculo++;
+        componentesEmAtencao.push("Disco");
       }
       if (parametroRam && parametroRam.ram_pct_max != null && dadosCapturadosGeral.porcentagem_ram >= Number(parametroRam.ram_pct_max)) {
         statusRiscoCalculo++;
+        componentesEmAtencao.push("RAM");
       }
       if (parametroRede && parametroRede.tb_max != null && dadosCapturadosGeral.dados_enviados_medio >= Number(parametroRede.tb_max)) {
         statusRiscoCalculo++;
+        componentesEmAtencao.push("Rede");
       }
 
       statusRisco = statusRiscoCalculo;
@@ -733,8 +825,13 @@ async function trocarMonitoramento(indice) {
         formatarRedeEmMiB(mediaRede) + " TB",
       ];
 
+      let textoComponentesEmAtencao = "Nenhum componente";
+      if (componentesEmAtencao.length > 0) {
+        textoComponentesEmAtencao = componentesEmAtencao.join(", ");
+      }
+
       let observacoesKpi = [
-        "—",
+        textoComponentesEmAtencao,
         "—",
         obterObservacaoParametro(mediaCpu, parametroCpu && parametroCpu.cpu_pct_min, parametroCpu && parametroCpu.cpu_pct_max, "%"),
         obterObservacaoParametro(mediaRam, parametroRam && parametroRam.ram_pct_min, parametroRam && parametroRam.ram_pct_max, "%"),
@@ -1354,6 +1451,8 @@ async function inicializarPagina() {
   }
 
   const ctx = document.getElementById("grafico").getContext("2d");
+
+  Chart.register(pluginMomentosDestacados);
 
   grafico = new Chart(ctx, {
     type: "line",
