@@ -64,6 +64,63 @@
                     </div>
                 </div>
                 <div id="conteudo-previsao">
+                    <section class="previsao-empresa" aria-labelledby="titulo-secao-empresa">
+                        <header class="previsao-secao-cabecalho">
+                            <div>
+                                <h2 id="titulo-secao-empresa">Visão da empresa · CPU</h2>
+                            </div>
+                            <div class="previsao-relatorio">
+                                <button type="button" id="baixar-relatorio-capacidade">Baixar relatório de capacidade</button>
+                                <p id="status-relatorio-capacidade" role="status" hidden></p>
+                            </div>
+                        </header>
+                        <div class="previsao-inferior">
+                        <section class="previsao-kpis-empresa" aria-label="Previsões da empresa" aria-live="polite">
+                            <article class="previsao-kpi">
+                                <h2>Horário com tendência de maior concentração de desvios</h2>
+                                <strong id="horario-concentracao">—</strong>
+                                <p id="detalhe-concentracao">Resumo da empresa ainda não disponível.</p>
+                                <span class="previsao-tendencia" id="comparacao-concentracao">Sem comparação</span>
+                            </article>
+                            <article class="previsao-kpi">
+                                <h2>Mainframes com desvios previstos</h2>
+                                <strong id="mainframes-com-desvio">—</strong>
+                                <p id="detalhe-mainframes-desvio">Resumo da empresa ainda não disponível.</p>
+                                <span class="previsao-tendencia" id="comparacao-mainframes">Sem comparação</span>
+                            </article>
+                        </section>
+                        <section class="previsao-painel" aria-labelledby="titulo-comparacao">
+                            <h2 id="titulo-comparacao">
+                                Mainframes por tendência de criticidade
+                            </h2>
+                            <p class="previsao-subtitulo" id="unidade-tabela">
+                                Período previsto
+                            </p>
+                            <div class="previsao-tabela-scroll">
+                                <table class="previsao-tabela">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">
+                                                Mainframe
+                                            </th>
+                                            <th scope="col">
+                                                Prev. mín – máx
+                                            </th>
+                                            <th scope="col">
+                                                Limites
+                                            </th>
+                                            <th scope="col">
+                                                Situação
+                                            </th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tabela-previsao">
+                                    </tbody>
+                                </table>
+                            </div>
+                        </section>
+                    </div>
+                    </section>
                     <section class="previsao-mainframe" aria-labelledby="titulo-secao-mainframe">
                         <header class="previsao-secao-cabecalho">
                             <div>
@@ -134,63 +191,6 @@
                         </div>
                     </section>
                         </div>
-                    </section>
-                    <section class="previsao-empresa" aria-labelledby="titulo-secao-empresa">
-                        <header class="previsao-secao-cabecalho">
-                            <div>
-                                <h2 id="titulo-secao-empresa">Visão da empresa · CPU</h2>
-                            </div>
-                            <div class="previsao-relatorio">
-                                <button type="button" id="baixar-relatorio-capacidade">Baixar relatório de capacidade</button>
-                                <p id="status-relatorio-capacidade" role="status" hidden></p>
-                            </div>
-                        </header>
-                        <div class="previsao-inferior">
-                        <section class="previsao-kpis-empresa" aria-label="Previsões da empresa" aria-live="polite">
-                            <article class="previsao-kpi">
-                                <h2>Horário com tendência de maior concentração de desvios</h2>
-                                <strong id="horario-concentracao">—</strong>
-                                <p id="detalhe-concentracao">Resumo da empresa ainda não disponível.</p>
-                                <span class="previsao-tendencia" id="comparacao-concentracao">Sem comparação</span>
-                            </article>
-                            <article class="previsao-kpi">
-                                <h2>Mainframes com desvios previstos</h2>
-                                <strong id="mainframes-com-desvio">—</strong>
-                                <p id="detalhe-mainframes-desvio">Resumo da empresa ainda não disponível.</p>
-                                <span class="previsao-tendencia" id="comparacao-mainframes">Sem comparação</span>
-                            </article>
-                        </section>
-                        <section class="previsao-painel" aria-labelledby="titulo-comparacao">
-                            <h2 id="titulo-comparacao">
-                                Mainframes por tendência de criticidade
-                            </h2>
-                            <p class="previsao-subtitulo" id="unidade-tabela">
-                                Período previsto
-                            </p>
-                            <div class="previsao-tabela-scroll">
-                                <table class="previsao-tabela">
-                                    <thead>
-                                        <tr>
-                                            <th scope="col">
-                                                Mainframe
-                                            </th>
-                                            <th scope="col">
-                                                Prev. mín – máx
-                                            </th>
-                                            <th scope="col">
-                                                Limites
-                                            </th>
-                                            <th scope="col">
-                                                Situação
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="tabela-previsao">
-                                    </tbody>
-                                </table>
-                            </div>
-                        </section>
-                    </div>
                     </section>
                 </div>
             </main>
