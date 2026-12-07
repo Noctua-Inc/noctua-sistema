@@ -18,7 +18,7 @@
   <body class="pagina-correlacao">
  <aside class="sidebar" data-dashboard-sidebar="dash-correlacao.html"></aside>
 
-    <main class="main-wrapper">
+    <main class="main-wrapper" id="container_main" onclick="fecharEditarUsuario()">
       <section class="dashboard-correlacao" id="dashboard" data-visao="operacao">
         <header class="correlacao-cabecalho">
           <div>
@@ -271,6 +271,7 @@
       </section>
     </main>
 
+    <div id="editar-usuario" style="display: none;"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js">
         </script>
