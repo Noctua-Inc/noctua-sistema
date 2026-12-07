@@ -8,6 +8,7 @@ import routesAuth from './src/routes/authRoutes.js';
 import routesCargo from './src/routes/cargo.js';
 import routesGold from './src/routes/gold.js';
 import routesProcessos from './src/routes/processoRoutes.js';
+import routesCorrelacao from './src/routes/correlacaoRoutes.js';
 import routesBilling from './src/routes/billing.js';
 import routesAlerta from './src/routes/alerta.js';
 import dotenv from 'dotenv';
@@ -36,6 +37,7 @@ app.use('/api/autenticacao', routesAuth);
 app.use('/api/cargo', routesCargo);
 app.use('/api/gold', routesGold);
 app.use('/api/processos', routesProcessos);
+app.use('/api/correlacao', routesCorrelacao);
 app.use('/api/billing', routesBilling);
 app.use('/api/alerta', routesAlerta);
 
